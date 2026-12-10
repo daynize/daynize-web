@@ -3087,6 +3087,14 @@
                 font-size: 18px;
             }
 
+            /* 이 두 제목만 글자 수가 길어져서(각 줄 14~16자) .section-title의 공용 clamp(32px,
+               4vw, 48px) 그대로 두면 좁은 화면에서 한 줄이 넘쳐 2줄이 아니라 3줄로 깨진다.
+               다른 section-title(오늘의 회화 등)은 건드리지 않고 이 둘만 더 작게 줄인다. */
+            #lessons-title,
+            #intermediate-title {
+                font-size: clamp(22px, 6.2vw, 28px);
+            }
+
             .archive-inner {
                 flex-wrap: wrap;
                 gap: 8px 13px;
@@ -3417,7 +3425,7 @@
             <div class="wrap">
                 <div class="section-head">
                     <p class="eyebrow eyebrow-shimmer">NOVICE COURSE</p>
-                    <h2 class="section-title" id="lessons-title">이해할수록 몰입되는 순간,<br>내 속도에 맞춘 동영상 강의</h2>
+                    <h2 class="section-title" id="lessons-title">알파벳을 몰라도,<br>희한하게 이해되는 기초 어법</h2>
                     <p class="section-intro">짧고 또렷한 설명으로 시작해, 생활 속 영어를 차근차근 익혀 봅니다.</p>
                 </div>
                 <div class="category-carousel" aria-label="영어 강의 카테고리">
@@ -3438,7 +3446,7 @@
             <div class="wrap">
                 <div class="section-head">
                     <p class="eyebrow eyebrow-shimmer">INTERMEDIATE COURSE</p>
-                    <h2 class="section-title" id="intermediate-title">뉘앙스의 해상도를 높이는,<br>내 감정을 담은 중급 영어</h2>
+                    <h2 class="section-title" id="intermediate-title">스피킹 능력을 중상급으로 확 올려주는,<br>원어민이 입에 달고 사는 그 단어들</h2>
                     <p class="section-intro">상황과 태도, 격식에 맞춘 동사 활용부터 어른의 감정까지 차근차근 확장해 봅니다.</p>
                 </div>
                 <div class="category-carousel" aria-label="중급 강의 카테고리">
