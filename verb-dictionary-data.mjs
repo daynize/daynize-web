@@ -217,6 +217,15 @@ export const PATTERNS = [
         nuance: '하지 않은 일을 아쉬워하며 후회할 때 씁니다.',
     },
     {
+        // '-지' 연결어미는 모든 어간(ㄷ 불규칙 포함)에 받침·모음 상관없이 그대로 붙는
+        // 자음 시작 어미라 활용 예외가 전혀 없다 — 가장 안전하게 '부정 후회'를 표현하는 형태.
+        id: 17, group: 3, koLabel: '~안 했어야 했는데 (괜히 했어)', grammarTag: '후회(부정): shouldn\'t have + V-pp',
+        ko: (stem) => `${stem}지 말았어야 했는데.`,
+        en: (f) => [{ t: 'engine', v: "shouldn't have" }, { t: 'verb', v: f[3] }],
+        liaison: '원어민은 "슈든트 해브"를 딱딱 끊지 않고 "슈든터브(슈드나)"처럼 부드럽게 이어 말해요.',
+        nuance: '이미 저지른 일을 후회하며 "괜히 했어"라고 자책할 때 씁니다.',
+    },
+    {
         id: 12, group: 3, koLabel: '~할 수도 있었는데', grammarTag: '과거 여지: could have + V-pp',
         ko: (stem) => `${withRieulOrEul(stem, '을 수도 있었는데', ' 수도 있었는데')}.`,
         en: (f) => [{ t: 'engine', v: 'could have' }, { t: 'verb', v: f[3] }],

@@ -251,7 +251,7 @@ function mount(root) {
     function renderExternalMessage(message, isError) {
         enterExternalMode();
         externalPanel.innerHTML = `
-            <button type="button" class="vd-external-back" data-external-back>← 16종 동사 변형 모드로 돌아가기</button>
+            <button type="button" class="vd-external-back" data-external-back>← 17종 동사 변형 모드로 돌아가기</button>
             <p class="${isError ? 'vd-external-error' : 'vd-external-loading'}">${escapeHtml(message)}</p>
         `;
     }
@@ -261,7 +261,7 @@ function mount(root) {
         const audioUrl = entry.phonetics?.find((p) => p.audio)?.audio || '';
         const verbMeaning = (entry.meanings || []).find((m) => m.partOfSpeech === 'verb');
         const isVerb = !!verbMeaning;
-        // 16가지 변형은 범용 '주어+동사' 템플릿으로 조립하므로, 사전의 실제 예문은 템플릿에
+        // 17가지 변형은 범용 '주어+동사' 템플릿으로 조립하므로, 사전의 실제 예문은 템플릿에
         // 억지로 끼워 넣지 않고 참고용 레퍼런스 문장으로만 함께 보여준다.
         const referenceExample = verbMeaning?.definitions?.find((d) => d.example)?.example || '';
         const meaningsHtml = (entry.meanings || []).map((meaning) => {
@@ -278,14 +278,14 @@ function mount(root) {
         }).join('');
         enterExternalMode();
         externalPanel.innerHTML = `
-            <button type="button" class="vd-external-back" data-external-back>← 16종 동사 변형 모드로 돌아가기</button>
+            <button type="button" class="vd-external-back" data-external-back>← 17종 동사 변형 모드로 돌아가기</button>
             <div class="vd-external-head">
                 <strong class="vd-external-word">${escapeHtml(word)}</strong>
                 ${phoneticText ? `<span class="vd-external-phonetic">${escapeHtml(phoneticText)}</span>` : ''}
                 <button type="button" class="vd-external-speak-btn" data-external-speak data-external-audio="${escapeHtml(audioUrl)}" data-external-word="${escapeHtml(word)}">🔊 원어민 발음 듣기</button>
             </div>
             ${isVerb ? `
-                <button type="button" class="vd-external-conjugate-btn" data-external-conjugate="${escapeHtml(word)}" data-external-korean="${escapeHtml(koreanMeaning || '')}">⚡ 이 동사로 16가지 변형 바로 해보기</button>
+                <button type="button" class="vd-external-conjugate-btn" data-external-conjugate="${escapeHtml(word)}" data-external-korean="${escapeHtml(koreanMeaning || '')}">⚡ 이 동사로 17가지 변형 바로 해보기</button>
                 ${referenceExample ? `<p class="vd-external-reference">💬 실제 예문 참고: "${escapeHtml(referenceExample)}"</p>` : ''}
             ` : ''}
             <div class="vd-external-body">${meaningsHtml || '<p>뜻풀이 정보를 찾을 수 없습니다.</p>'}</div>
@@ -385,7 +385,7 @@ function mount(root) {
     });
     viewToggle.addEventListener('click', () => {
         listMode = !listMode;
-        viewToggle.textContent = listMode ? '🔲 버튼 집중 모드로 보기' : '📋 16가지 한눈에 펼치기';
+        viewToggle.textContent = listMode ? '🔲 버튼 집중 모드로 보기' : '📋 17가지 한눈에 펼치기';
         grid.hidden = listMode;
         render();
     });
