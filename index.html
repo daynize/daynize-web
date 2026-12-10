@@ -274,6 +274,14 @@
             -webkit-background-clip: text;
             background-clip: text;
             animation: eyebrow-shimmer-sweep 3.6s ease-in-out infinite;
+            /* 안쪽 채움(그라데이션/다크모드 단색)은 그대로 두고, 바깥쪽에만 화이트 윤곽선을
+               둘러 밝은 배경·어두운 배경 어디서도 글자 모양 자체는 항상 또렷이 드러나게 한다. */
+            -webkit-text-stroke: 0.8px #FFFFFF;
+            paint-order: stroke fill;
+            text-shadow:
+                -1px -1px 0 #FFFFFF, 1px -1px 0 #FFFFFF,
+                -1px 1px 0 #FFFFFF, 1px 1px 0 #FFFFFF,
+                0 0 6px rgba(255, 255, 255, .75);
         }
 
         @supports ((-webkit-background-clip: text) or (background-clip: text)) {
