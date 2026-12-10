@@ -235,6 +235,42 @@ export const TOPICS = [
             { phrase: 'It seems arduous.', nuance: '고될 것 같아 (격식체)', exampleEn: 'The journey seems arduous.', exampleKo: '그 여정이 고될 것 같아.' },
         ],
     },
+    {
+        id: 17, title: 'I am tired', koreanNuance: '피곤해·지쳤어',
+        alternatives: [
+            { phrase: 'I am exhausted', nuance: '완전히 녹초가 됐어·기진맥진해', exampleEn: 'I am exhausted after that long shift.', exampleKo: '그 긴 근무 후에 완전히 녹초가 됐어.' },
+            { phrase: 'I am drained', nuance: '기력이 싹 빠져나갔어', exampleEn: 'I am drained after the meeting.', exampleKo: '회의 끝나고 기력이 싹 빠져나갔어.' },
+            { phrase: 'I am worn out', nuance: '너무 지쳐서 닳아버린 느낌이야', exampleEn: 'I am worn out from the trip.', exampleKo: '여행 다녀와서 너무 지쳐서 닳아버린 느낌이야.' },
+            { phrase: 'I am running on empty', nuance: '배터리가 바닥났어·간신히 버티는 중이야', exampleEn: 'I am running on empty after the exams.', exampleKo: '시험 끝나고 배터리가 바닥났어.' },
+            { phrase: 'I could crash', nuance: '당장이라도 쓰러져 잘 수 있을 것 같아', exampleEn: 'I could crash right now.', exampleKo: '지금 당장이라도 쓰러져 잘 수 있을 것 같아.' },
+            { phrase: 'I need an early night', nuance: '오늘은 일찍 자야겠어', exampleEn: 'I need an early night tonight.', exampleKo: '오늘은 일찍 자야겠어.' },
+            { phrase: 'I am low on energy today', nuance: '오늘 기운이 좀 없네', exampleEn: 'I am low on energy today.', exampleKo: '오늘 기운이 좀 없네.' },
+        ],
+    },
+    {
+        id: 18, title: "I'm excited", koreanNuance: '신나·기대돼',
+        alternatives: [
+            { phrase: "I'm thrilled", nuance: '너무 설레고 황홀해', exampleEn: "I'm thrilled about the trip.", exampleKo: '그 여행 생각에 너무 설레고 황홀해.' },
+            { phrase: "I can't wait", nuance: '빨리 그날이 왔으면 좋겠어·너무 기다려져', exampleEn: "I can't wait for the weekend.", exampleKo: '주말이 너무 기다려져.' },
+            { phrase: "I'm hyped", nuance: '완전 들떠 있어·텐션 올라갔어', exampleEn: "I'm hyped for the concert tonight.", exampleKo: '오늘 밤 콘서트 때문에 완전 들떠 있어.' },
+            { phrase: "I'm buzzing", nuance: '기대감으로 몸이 찌릿찌릿해', exampleEn: "I'm buzzing about the new job.", exampleKo: '새 일자리 생각에 몸이 찌릿찌릿해.' },
+            { phrase: 'This is going to be huge', nuance: '이거 정말 대단할 거야·엄청날 거야', exampleEn: 'This is going to be huge for the team.', exampleKo: '이건 팀에게 정말 엄청날 거야.' },
+        ],
+    },
+    {
+        id: 19, title: 'Me too', koreanNuance: '나도 그래·동의해',
+        alternatives: [
+            { phrase: 'Same here.', nuance: '나도 마찬가지야', exampleEn: 'A: "I\'m starving." B: "Same here."', exampleKo: 'A: "배고파 죽겠어." B: "나도 마찬가지야."' },
+            { phrase: 'Likewise.', nuance: '저도 마찬가지입니다 (격식 있는 인사·비즈니스 화답)', exampleEn: 'A: "Great working with you." B: "Likewise."', exampleKo: 'A: "같이 일해서 좋았어요." B: "저도 마찬가지입니다."' },
+            { phrase: 'So do I.', nuance: '나도 그래 (일반동사 긍정 맞장구)', exampleEn: 'A: "I love spicy food." B: "So do I."', exampleKo: 'A: "난 매운 음식 좋아해." B: "나도 그래."' },
+            { phrase: 'So am I.', nuance: '나도 그래 (be동사·감정 상태 맞장구)', exampleEn: 'A: "I\'m excited for tomorrow." B: "So am I."', exampleKo: 'A: "내일이 너무 기대돼." B: "나도 그래."' },
+            { phrase: 'Me as well.', nuance: '저도요 (차분하고 정중한 동의)', exampleEn: 'A: "I\'d like a coffee." B: "Me as well."', exampleKo: 'A: "저는 커피로 할게요." B: "저도요."' },
+            { phrase: 'I feel the same.', nuance: '나도 같은 마음이야·공감해', exampleEn: 'A: "That comment hurt." B: "I feel the same."', exampleKo: 'A: "그 말에 상처받았어." B: "나도 같은 마음이야."' },
+            { phrase: 'That makes two of us.', nuance: '우리 둘 다 똑같네·나도 완전 그래', exampleEn: 'A: "I can\'t wait for Friday." B: "That makes two of us."', exampleKo: 'A: "금요일이 너무 기다려져." B: "우리 둘 다 똑같네."' },
+            { phrase: 'Ditto.', nuance: '동감이야·위와 같음 (짧고 위트 있는 동의)', exampleEn: 'A: "This movie is awesome." B: "Ditto."', exampleKo: 'A: "이 영화 진짜 멋지다." B: "동감이야."' },
+            { phrase: "I'm with you.", nuance: '네 생각에 전적으로 동의해·같은 편이야', exampleEn: 'A: "We should keep it simple." B: "I\'m with you."', exampleKo: 'A: "간단하게 가는 게 좋겠어." B: "네 생각에 전적으로 동의해."' },
+        ],
+    },
 ];
 
 /** 화면 표시용: 최신 등록(id 큰 값)이 먼저 오도록 정렬한 복사본을 돌려준다. */
