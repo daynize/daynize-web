@@ -188,44 +188,25 @@ body {
     text-align: center;
 }
 
-/* ---------- 3단계: 17가지 변형 ---------- */
-.vdp-pattern-nav {
+/* ---------- 3단계: 17가지 변형을 그룹별로 한 번에 전부 펼친다 ---------- */
+.vdp-all-results {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 18px;
+    flex-direction: column;
+    gap: 16px;
 }
 
-.vdp-nav-arrow {
-    flex: 0 0 auto;
-    width: 42px;
-    height: 42px;
-    border: 1px solid #e2e8e4;
-    border-radius: 50%;
-    background: #fff;
+.vdp-group-title {
+    margin: 10px 0 -2px;
+    font-size: 13px;
+    font-weight: 800;
     color: #053A41;
-    font-size: 20px;
-    cursor: pointer;
+    letter-spacing: .02em;
 }
 
-.vdp-nav-arrow:hover {
-    background: #f5f8f6;
+.vdp-group-title:first-child {
+    margin-top: 0;
 }
 
-.vdp-pattern-select {
-    flex: 1 1 auto;
-    min-width: 0;
-    padding: 12px 14px;
-    border: 1px solid #e2e8e4;
-    border-radius: 12px;
-    background: #fff;
-    color: #053A41;
-    font-size: 15px;
-    font-weight: 600;
-    font-family: inherit;
-}
-
-.vdp-result,
 .vdp-list-card {
     background: linear-gradient(135deg, #0A454C, #175860);
     border-radius: 18px;
@@ -233,7 +214,6 @@ body {
     color: #eef3ef;
 }
 
-.vdp-result-label,
 .vdp-list-card-label {
     margin: 0 0 14px;
     font-size: 12.5px;
@@ -306,37 +286,6 @@ body {
     background: rgba(255, 255, 255, .24);
 }
 
-/* ---------- 하단 전체 보기 아코디언 ---------- */
-.vdp-full-list {
-    margin-top: 28px;
-    text-align: center;
-}
-
-.vdp-full-list summary {
-    display: inline-block;
-    cursor: pointer;
-    color: #59635d;
-    font-size: 13.5px;
-    font-weight: 600;
-    list-style: none;
-}
-
-.vdp-full-list summary::-webkit-details-marker {
-    display: none;
-}
-
-.vdp-full-list summary:hover {
-    color: #053A41;
-}
-
-#vdp-full-list-body {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    margin-top: 18px;
-    text-align: left;
-}
-
 @media (max-width: 480px) {
     .vdp-main {
         padding: 16px 16px 60px;
@@ -346,7 +295,6 @@ body {
         padding: 18px;
     }
 
-    .vdp-result,
     .vdp-list-card {
         padding: 20px 18px;
     }

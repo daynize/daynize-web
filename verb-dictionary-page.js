@@ -22,18 +22,12 @@ const englishDefEl = document.querySelector('#vdp-english-def');
 const openStep3Btn = document.querySelector('#vdp-open-step3');
 const notVerbNotice = document.querySelector('#vdp-not-verb-notice');
 const step3 = document.querySelector('#vdp-step3');
-const patternPrev = document.querySelector('#vdp-pattern-prev');
-const patternSelect = document.querySelector('#vdp-pattern-select');
-const patternNext = document.querySelector('#vdp-pattern-next');
-const resultEl = document.querySelector('#vdp-result');
-const fullList = document.querySelector('#vdp-full-list');
-const fullListBody = document.querySelector('#vdp-full-list-body');
+const allResultsEl = document.querySelector('#vdp-all-results');
 
 let unlocked = false;
 let currentEntry = null;
 let currentIsVerb = true;
 let currentAudioUrl = '';
-let selectedPatternId = 1;
 
 // ---------- 잠금 상태 ----------
 async function refreshAccess() {
@@ -199,13 +193,7 @@ wordSpeakBtn.addEventListener('click', () => {
     if (currentEntry) speakWithAudio(currentEntry.b, currentAudioUrl, 0.95);
 });
 
-// ---------- 3단계: 17가지 변형 ----------
-patternSelect.innerHTML = PATTERN_GROUPS.map((group) => `
-    <optgroup label="${group.id}. ${group.title}">
-        ${PATTERNS.filter((p) => p.group === group.id).map((p) => `<option value="${p.id}">${p.koLabel}</option>`).join('')}
-    </optgroup>
-`).join('');
-
+// ---------- 3단계: 17가지 변형을 그룹별로 한 번에 전부 펼친다 ----------
 function renderResultCard(target, pattern, labelPrefix = '') {
     const s = buildSentence(currentEntry, pattern);
     const enHtml = s.enParts.map((part) => {
@@ -229,38 +217,21 @@ function renderResultCard(target, pattern, labelPrefix = '') {
     });
 }
 
-function renderStep3Result() {
-    const pattern = PATTERNS.find((p) => p.id === selectedPatternId);
-    patternSelect.value = String(selectedPatternId);
-    renderResultCard(resultEl, pattern, `<p class="vdp-result-label">${pattern.koLabel} · ${pattern.grammarTag}</p>`);
-}
-
-function renderFullList() {
-    fullListBody.innerHTML = '';
-    PATTERNS.forEach((pattern) => {
-        const card = document.createElement('div');
-        card.className = 'vdp-list-card';
-        fullListBody.appendChild(card);
-        renderResultCard(card, pattern, `<p class="vdp-list-card-label">${pattern.koLabel}</p>`);
+function renderAllPatterns() {
+    allResultsEl.innerHTML = '';
+    PATTERN_GROUPS.forEach((group) => {
+        const groupTitle = document.createElement('p');
+        groupTitle.className = 'vdp-group-title';
+        groupTitle.textContent = `${group.id}. ${group.title}`;
+        allResultsEl.appendChild(groupTitle);
+        PATTERNS.filter((p) => p.group === group.id).forEach((pattern) => {
+            const card = document.createElement('div');
+            card.className = 'vdp-list-card';
+            allResultsEl.appendChild(card);
+            renderResultCard(card, pattern, `<p class="vdp-list-card-label">${pattern.koLabel} · ${pattern.grammarTag}</p>`);
+        });
     });
 }
-
-function stepPattern(delta) {
-    const idx = PATTERNS.findIndex((p) => p.id === selectedPatternId);
-    const next = (idx + delta + PATTERNS.length) % PATTERNS.length;
-    selectedPatternId = PATTERNS[next].id;
-    renderStep3Result();
-}
-
-patternPrev.addEventListener('click', () => stepPattern(-1));
-patternNext.addEventListener('click', () => stepPattern(1));
-patternSelect.addEventListener('change', () => {
-    selectedPatternId = Number(patternSelect.value);
-    renderStep3Result();
-});
-fullList.addEventListener('toggle', () => {
-    if (fullList.open && !fullListBody.childElementCount) renderFullList();
-});
 
 async function openStep3() {
     if (!currentEntry || !currentIsVerb) return;
@@ -269,11 +240,9 @@ async function openStep3() {
         const ok = await requireAccessOnThisPage();
         if (!ok) return;
     }
-    selectedPatternId = 1;
+    openStep3Btn.hidden = true;
     step3.hidden = false;
-    fullList.open = false;
-    fullListBody.innerHTML = '';
-    renderStep3Result();
+    renderAllPatterns();
     step3.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 openStep3Btn.addEventListener('click', openStep3);
