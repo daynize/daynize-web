@@ -1,0 +1,266 @@
+:root {
+    color-scheme: light;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #ffffff;
+    color: #202b27;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Noto Sans KR', sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 심플 헤더 (동사활용사전 페이지와 동일한 패턴) ---------- */
+.vdp-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 18px 20px;
+}
+
+.vdp-back {
+    color: #59635d;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.vdp-back:hover {
+    color: #053A41;
+}
+
+.vdp-logo img {
+    display: block;
+    height: 22px;
+    width: auto;
+}
+
+.nx-main {
+    max-width: 960px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 24px 20px 80px;
+}
+
+.nx-title {
+    margin: 24px 0 10px;
+    font-size: clamp(24px, 4vw, 30px);
+    font-weight: 800;
+    color: #053A41;
+    text-align: center;
+}
+
+.nx-intro {
+    margin: 0 0 32px;
+    color: #59635d;
+    font-size: 15px;
+    text-align: center;
+}
+
+/* ---------- 10개 주제 그리드: PC 4열 / 모바일 2열 ---------- */
+.nx-topic-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+@media (max-width: 768px) {
+    .nx-topic-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+}
+
+.nx-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 18px 16px;
+    border: 1.5px solid #e2e8e4;
+    border-radius: 16px;
+    background: #fff;
+    text-align: left;
+    cursor: pointer;
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+
+.nx-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 30px rgba(5, 58, 65, .12);
+    border-color: rgba(246, 118, 8, .4);
+}
+
+.nx-card-count {
+    font-size: 12px;
+    font-weight: 700;
+    color: #FF6648;
+}
+
+.nx-card-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #053A41;
+    line-height: 1.35;
+}
+
+.nx-card-nuance {
+    font-size: 13px;
+    color: #59635d;
+}
+
+/* ---------- 상세 모달 ---------- */
+.nx-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(680px, calc(100% - 32px));
+    max-width: 680px;
+    max-height: 86vh;
+    padding: 0;
+    overflow: hidden;
+    border: none;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .35);
+    z-index: 9999;
+}
+
+.nx-dialog[open] {
+    display: flex;
+}
+
+.nx-dialog::backdrop {
+    background: rgba(0, 0, 0, .6);
+}
+
+.nx-dialog-inner {
+    position: relative;
+    width: 100%;
+    max-height: 86vh;
+    overflow-y: auto;
+    padding: 24px;
+    box-sizing: border-box;
+}
+
+.nx-dialog-close {
+    position: sticky;
+    top: 0;
+    float: none;
+    display: block;
+    width: fit-content;
+    margin: 0 0 10px auto;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 999px;
+    background: #f3f3f0;
+    color: #053A41;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    z-index: 2;
+}
+
+.nx-dialog-close:hover {
+    background: #e5e8e4;
+}
+
+.nx-dialog-nuance {
+    clear: both;
+    margin: 0 0 4px;
+    color: #FF6648;
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+.nx-dialog-title {
+    margin: 0 0 18px;
+    color: #053A41;
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.nx-dialog-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.nx-alt-card {
+    padding: 16px 18px;
+    border-radius: 14px;
+    background: #f5f8f6;
+}
+
+.nx-alt-head {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.nx-alt-phrase {
+    font-size: 16.5px;
+    font-weight: 800;
+    color: #053A41;
+}
+
+.nx-alt-nuance {
+    font-size: 13px;
+    color: #59635d;
+}
+
+.nx-alt-example-en {
+    margin: 0 0 4px;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #053A41;
+}
+
+.nx-alt-example-ko {
+    margin: 0 0 10px;
+    font-size: 13.5px;
+    color: #59635d;
+}
+
+.nx-alt-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.nx-action-btn {
+    padding: 7px 12px;
+    border: none;
+    border-radius: 10px;
+    background: #053A41;
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.nx-action-btn:hover {
+    background: #0A454C;
+}
+
+@media (max-width: 480px) {
+    .nx-main {
+        padding: 16px 16px 60px;
+    }
+
+    .nx-dialog-inner {
+        padding: 16px;
+    }
+
+    .nx-dialog-title {
+        font-size: 20px;
+    }
+}

@@ -12,6 +12,18 @@ a.category-card {
     text-decoration: none;
 }
 
+/* 활성화된 2번째 이후 카드(상황별 뉘앙스 확장 등)에 1번 카드(:first-child)와 같은
+   오렌지 강조 테두리를 입힌다 — :first-child 전역 규칙은 자리(위치) 기준이라 2번째
+   카드에는 적용되지 않으므로, 별도 클래스로 동일한 스타일을 재사용한다. */
+.vd-active-card {
+    border-color: #F67608;
+    box-shadow: 0 12px 32px rgba(5, 58, 65, .1), 0 0 0 1px rgba(246, 118, 8, .1);
+}
+
+.vd-active-card:hover {
+    box-shadow: 0 20px 44px rgba(5, 58, 65, .18), 0 0 0 1px rgba(246, 118, 8, .16);
+}
+
 /* ---------- 오픈 예정(Coming Soon) 카드 ---------- */
 .vd-soon-card {
     cursor: pointer;

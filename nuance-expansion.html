@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <title>상황별 뉘앙스 확장 | DAYNIZE</title>
+    <meta name="description"
+        content="같은 뜻이라도 상황에 따라 달라지는 중급 핵심 표현을 주제별로 익혀 보세요.">
+    <meta name="robots" content="index, follow">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+    <link rel="stylesheet" href="nuance-expansion-page.css">
+</head>
+
+<body>
+    <header class="vdp-header">
+        <a class="vdp-back" href="/">← 메인으로</a>
+        <a class="vdp-logo" href="/" aria-label="DAYNIZE 홈">
+            <img src="DAYNIZE LOGO ONLY.png" alt="DAYNIZE">
+        </a>
+    </header>
+
+    <main class="nx-main">
+        <h1 class="nx-title">상황별 뉘앙스 확장</h1>
+        <p class="nx-intro">같은 뜻이라도 상황에 따라 달라지는 중급 핵심 표현을 순차 공개합니다.</p>
+
+        <div id="nx-topic-grid" class="nx-topic-grid"></div>
+    </main>
+
+    <dialog id="nx-dialog" class="nx-dialog" aria-labelledby="nx-dialog-title">
+        <div class="nx-dialog-inner">
+            <button type="button" class="nx-dialog-close" data-close-nx-dialog aria-label="닫기">✕ 닫기</button>
+            <p id="nx-dialog-nuance" class="nx-dialog-nuance"></p>
+            <h2 id="nx-dialog-title" class="nx-dialog-title"></h2>
+            <div id="nx-dialog-body" class="nx-dialog-body"></div>
+        </div>
+    </dialog>
+
+    <script type="module" src="nuance-expansion-page.js"></script>
+</body>
+
+</html>
