@@ -91,7 +91,7 @@ function mount(root) {
     }).join('');
 
     grid.innerHTML = PATTERN_GROUPS.map((group) => `
-        <div class="vd-pattern-group">
+        <div class="vd-pattern-group" data-group="${group.id}">
             <p class="vd-pattern-group-title">${group.title}</p>
             <div class="vd-pattern-buttons">
                 ${PATTERNS.filter((p) => p.group === group.id).map((p) => `
@@ -103,6 +103,29 @@ function mount(root) {
             </div>
         </div>
     `).join('');
+
+    // ---- 모바일 전용 그룹 탭 바 (PC는 CSS가 숨겨서 그냥 미사용) ----
+    const mobileTabLabels = { 1: '시간', 2: '능력·의무', 3: '추측·후회', 4: '습관·수동' };
+    const mobileTabs = document.createElement('div');
+    mobileTabs.className = 'vd-mobile-tabs';
+    mobileTabs.innerHTML = PATTERN_GROUPS.map((group, index) => `
+        <button type="button" class="vd-mobile-tab${index === 0 ? ' vd-tab-active' : ''}" data-tab-group="${group.id}">${mobileTabLabels[group.id] || group.title}</button>
+    `).join('');
+    grid.parentNode.insertBefore(mobileTabs, grid);
+    grid.querySelector('.vd-pattern-group')?.classList.add('vd-mobile-active');
+
+    function selectMobileTab(groupId) {
+        mobileTabs.querySelectorAll('.vd-mobile-tab').forEach((btn) => {
+            btn.classList.toggle('vd-tab-active', Number(btn.dataset.tabGroup) === groupId);
+        });
+        grid.querySelectorAll('.vd-pattern-group').forEach((groupEl) => {
+            groupEl.classList.toggle('vd-mobile-active', Number(groupEl.dataset.group) === groupId);
+        });
+    }
+    mobileTabs.addEventListener('click', (event) => {
+        const tab = event.target.closest('[data-tab-group]');
+        if (tab) selectMobileTab(Number(tab.dataset.tabGroup));
+    });
 
     async function refreshAccess() {
         try {
@@ -166,8 +189,10 @@ function mount(root) {
             ${labelPrefix}
             <p class="vd-ko-sentence">${s.koPrefix}<strong class="vd-ko-ending">${s.koEnding}</strong></p>
             <p class="vd-en-sentence${blindMode ? ' vd-blind' : ''}" data-reveal-hint="눌러서 확인">${enHtml}</p>
-            <p class="vd-liaison"><strong>연음 가이드</strong> ${s.liaison}</p>
-            <p class="vd-nuance"><strong>속마음</strong> ${s.nuance}</p>
+            <div class="vd-tip-box">
+                <p class="vd-liaison"><strong>연음 가이드</strong> ${s.liaison}</p>
+                <p class="vd-nuance"><strong>속마음</strong> ${s.nuance}</p>
+            </div>
             <div class="vd-actions">
                 <button type="button" class="vd-action-btn" data-speak="1.0">🔊 1.0x 원어민 발음 듣기</button>
                 <button type="button" class="vd-action-btn" data-speak="0.7">🐢 0.7x 천천히 듣기</button>
@@ -175,6 +200,11 @@ function mount(root) {
         `;
         const enEl = target.querySelector('.vd-en-sentence');
         enEl.addEventListener('click', () => { if (blindMode) enEl.classList.toggle('vd-revealed'); });
+        // 모바일에서 한 줄로 접어 둔 연음 가이드/속마음을 탭하면 펼친다(PC는 CSS가 항상
+        // 펼친 상태라 이 토글이 보이지 않는다).
+        target.querySelector('.vd-tip-box')?.addEventListener('click', (event) => {
+            event.target.closest('.vd-tip-box').classList.toggle('vd-tip-expanded');
+        });
         target.querySelectorAll('[data-speak]').forEach((btn) => {
             btn.addEventListener('click', () => speak(s.enParts.map((p) => p.v).join(' '), btn.dataset.speak === '1.0' ? 0.95 : 0.65));
         });
@@ -387,6 +417,7 @@ function mount(root) {
         listMode = !listMode;
         viewToggle.textContent = listMode ? '🔲 버튼 집중 모드로 보기' : '📋 17가지 한눈에 펼치기';
         grid.hidden = listMode;
+        mobileTabs.hidden = listMode;
         render();
     });
     blindToggle.addEventListener('change', () => {

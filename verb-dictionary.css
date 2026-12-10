@@ -638,13 +638,223 @@
     background: rgba(255, 255, 255, .24);
 }
 
-@media (min-width: 720px) {
+/* 모바일 전용 그룹 탭 바. JS가 항상 DOM에 넣어 두지만 PC에서는 보이지 않아야 하므로
+   기본값은 숨김이고, 아래 @media (max-width: 768px)에서만 켠다. */
+.vd-mobile-tabs {
+    display: none;
+}
+
+/* PC 전용. 768px 이하(모바일) 전용 레이아웃은 아래 @media (max-width: 768px)에서
+   완전히 분리해서 다루므로, 두 미디어 쿼리가 겹치는 폭이 없도록 769px부터 시작한다. */
+@media (min-width: 769px) {
     .vd-pattern-grid {
         grid-template-columns: 1fr 1fr 1fr 1fr;
     }
 
     .vd-pattern-buttons {
         grid-template-columns: 1fr;
+    }
+}
+
+/* ============================================================
+   모바일(~768px) 전용 레이아웃. PC(769px~) 스타일은 위 규칙 그대로 유지되고
+   이 블록의 영향을 받지 않는다 — 여기서부터는 전부 모바일 전용 재정의다.
+   ============================================================ */
+@media (max-width: 768px) {
+    /* ---- ③ 가로 삐져나감 방지 ---- */
+    .vd-dialog,
+    .vd-dialog * {
+        box-sizing: border-box;
+    }
+
+    .vd-dialog-inner,
+    .vd-widget,
+    .vd-panel,
+    .vd-search-row,
+    #vd-normal-mode,
+    .vd-current-verb-row,
+    .vd-mode-toggles,
+    .vd-pattern-grid,
+    .vd-pattern-buttons,
+    .vd-result,
+    .vd-list-panel,
+    .vd-list-card,
+    .vd-external,
+    .vd-external-head,
+    .vd-actions,
+    .vd-chips {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    .vd-dialog-inner {
+        padding: 16px;
+    }
+
+    /* 닫기 버튼이 결과 카드와 같은 높이에서 겹치지 않도록 항상 위에 오게 한다. */
+    .vd-dialog-close {
+        z-index: 30;
+    }
+
+    /* ---- ① 검색 바로 아래로 결과 카드를 끌어올려 상단 고정(sticky) ---- */
+    .vd-panel {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .vd-search-row {
+        order: 1;
+    }
+
+    .vd-chips {
+        order: 2;
+    }
+
+    #vd-normal-mode {
+        order: 3;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .vd-external {
+        order: 4;
+    }
+
+    #vd-result {
+        order: 1;
+        position: sticky;
+        /* 위에서 sticky + float로 떠 있는 '✕ 닫기' 버튼 높이만큼 내려서 겹치지 않게 한다. */
+        top: 46px;
+        z-index: 20;
+        margin: 0 0 12px;
+        padding: 14px 16px;
+        box-shadow: 0 10px 26px rgba(5, 58, 65, .28);
+    }
+
+    #vd-result .vd-ko-sentence {
+        font-size: 15px;
+        margin-bottom: 6px;
+    }
+
+    #vd-result .vd-en-sentence {
+        font-size: 15.5px;
+        margin-bottom: 8px;
+    }
+
+    #vd-result .vd-actions {
+        margin-top: 8px;
+        gap: 8px;
+    }
+
+    #vd-result .vd-action-btn {
+        padding: 7px 11px;
+        font-size: 12px;
+    }
+
+    /* 연음 가이드·속마음은 한 줄로 접어 두고, 탭하면 펼친다. */
+    .vd-tip-box {
+        cursor: pointer;
+    }
+
+    .vd-tip-box:not(.vd-tip-expanded) .vd-liaison,
+    .vd-tip-box:not(.vd-tip-expanded) .vd-nuance {
+        display: -webkit-box;
+        -webkit-line-clamp: 1;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        margin-bottom: 2px;
+    }
+
+    .vd-tip-box::after {
+        content: '더 보기 ▾';
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        color: #FF9777;
+        margin-top: 2px;
+    }
+
+    .vd-tip-box.vd-tip-expanded::after {
+        content: '접기 ▴';
+    }
+
+    .vd-current-verb-row {
+        order: 2;
+        margin-bottom: 10px;
+        padding-bottom: 10px;
+    }
+
+    /* ---- ② 모바일 전용 그룹 탭 + 2열 콤팩트 버튼 ---- */
+    .vd-mobile-tabs {
+        order: 3;
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        margin-bottom: 10px;
+        padding-bottom: 2px;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .vd-mobile-tab {
+        flex: 0 0 auto;
+        padding: 7px 13px;
+        border-radius: 999px;
+        background: #eef3f0;
+        color: #053A41;
+        font-size: 12.5px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .vd-mobile-tab.vd-tab-active {
+        background: #053A41;
+        color: #fff;
+    }
+
+    .vd-pattern-grid {
+        order: 4;
+        grid-template-columns: 1fr;
+        gap: 0;
+        margin-bottom: 14px;
+    }
+
+    .vd-pattern-group {
+        display: none;
+    }
+
+    .vd-pattern-group.vd-mobile-active {
+        display: block;
+    }
+
+    /* 탭이 이미 그룹명을 보여주므로 그룹 제목은 모바일에서 생략한다. */
+    .vd-pattern-group-title {
+        display: none;
+    }
+
+    .vd-pattern-buttons {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+    }
+
+    .vd-pattern-btn {
+        padding: 8px 10px;
+        border-radius: 10px;
+    }
+
+    .vd-pattern-label {
+        font-size: 12.5px;
+    }
+
+    .vd-pattern-tag {
+        font-size: 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* 전체 펼치기 모드: 17개 카드를 세로 1열로 그대로 쌓는다(기존 동작 유지). */
+    .vd-list-panel {
+        order: 5;
     }
 }
 
