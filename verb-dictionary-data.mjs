@@ -637,7 +637,11 @@ export function conjugateEnglishVerb(rawBase) {
  *  한글 '하'로 끝나 기존 하다-동사 활용 엔진이 그대로, 정확하게 작동한다. */
 export function buildExternalEntry(base, koreanMeaning) {
     const lower = base.trim().toLowerCase();
-    const k = koreanMeaning && koreanMeaning.trim() ? koreanMeaning.trim() : `${lower}하다`;
+    // 207개(+구동사 7개) 내장 데이터에 이미 있는 동사라면, 외부 번역기가 뭘 돌려줬든
+    // 상관없이 직접 다듬어 둔 한국어 뜻을 항상 우선한다(예: try는 "시도해 보기" 같은
+    // 번역 결과 대신 내장된 "시도하다·애쓰다"를 그대로 쓴다).
+    const known = ALL_ENTRIES.find((entry) => entry.b === lower);
+    const k = known ? known.k : (koreanMeaning && koreanMeaning.trim() ? koreanMeaning.trim() : `${lower}하다`);
     // 목적어('그것을'/'it')를 억지로 붙이지 않는다 — 모든 동사가 자동사/타동사인지
     // 알 수 없으므로, 어떤 동사에도 안전한 '주어+동사'만으로 16가지 패턴을 조립한다.
     return { b: lower, f: conjugateEnglishVerb(lower), k, c: '' };

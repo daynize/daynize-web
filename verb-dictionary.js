@@ -333,8 +333,17 @@ function mount(root) {
     // 번역 실패나 영문 반환은 null을 돌려줘 buildExternalEntry가 자체 폴백을 쓰게 한다.
     function normalizeKoreanVerb(raw) {
         if (!raw) return null;
-        const text = String(raw).trim().replace(/[.!?"'`]/g, '').trim();
+        // 공백을 먼저 전부 지운다 — "시도 하다"의 어색한 공백은 물론, "시도해 보기"처럼
+        // 띄어쓰기가 섞여 들어오는 어미 뒤처리도 공백 없는 꼬리 패턴으로 한 번에 잡을 수 있다.
+        let text = String(raw).trim().replace(/[.!?"'`]/g, '').replace(/\s+/g, '');
         if (!text || /[a-zA-Z]/.test(text)) return null;
+        // MyMemory가 "~해 보다/하다"류 권유형이나 명사형으로 돌려줄 때 생기는 어색한 꼬리를
+        // 자연스러운 '~하다' 동사원형으로 정리한다(예: 시도해보기 -> 시도하다, 포기하기 -> 포기하다).
+        text = text
+            .replace(/해보기(?:하다)?$/u, '하다')
+            .replace(/하는것(?:하다)?$/u, '하다')
+            .replace(/하기(?:하다)?$/u, '하다');
+        if (!text) return null;
         return text.endsWith('다') ? text : `${text}하다`;
     }
 

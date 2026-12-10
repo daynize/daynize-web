@@ -720,11 +720,38 @@
         order: 4;
     }
 
+    /* '✕ 닫기' 버튼 높이를 고정값으로 못박아서, 아래 #vd-result의 sticky top 오프셋이
+       실제 버튼 높이와 어긋나 겹치는 일이 없게 한다. */
+    .vd-dialog-close {
+        line-height: 1.2;
+        margin-bottom: 8px;
+    }
+
+    /* 뱃지/제목만 남기고 부제(긴 설명 문장)는 모바일에서 생략해 헤더 높이를 줄인다.
+       h3(동사활용사전)는 모달의 접근성 레이블(aria-labelledby) 대상이라 계속 보이게 둔다. */
+    .vd-card-header {
+        margin-bottom: 10px;
+    }
+
+    .vd-card-badge {
+        margin-bottom: 4px;
+    }
+
+    .vd-card-title {
+        font-size: 18px;
+        margin-bottom: 0;
+    }
+
+    .vd-card-sub {
+        display: none;
+    }
+
     #vd-result {
         order: 1;
         position: sticky;
-        /* 위에서 sticky + float로 떠 있는 '✕ 닫기' 버튼 높이만큼 내려서 겹치지 않게 한다. */
-        top: 46px;
+        /* '✕ 닫기' 버튼(패딩 8px 14px + line-height 1.2 + margin-bottom 8px ≈ 38px) 높이보다
+           넉넉하게 내려서, 스크롤 중에도 결과 문장 우측이 버튼 아래로 가려지지 않게 한다. */
+        top: 54px;
         z-index: 20;
         margin: 0 0 12px;
         padding: 14px 16px;
