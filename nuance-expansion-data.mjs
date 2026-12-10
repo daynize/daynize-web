@@ -271,6 +271,36 @@ export const TOPICS = [
             { phrase: "I'm with you.", nuance: '네 생각에 전적으로 동의해·같은 편이야', exampleEn: 'A: "We should keep it simple." B: "I\'m with you."', exampleKo: 'A: "간단하게 가는 게 좋겠어." B: "네 생각에 전적으로 동의해."' },
         ],
     },
+    {
+        id: 20, title: 'What?', koreanNuance: '뭐라고?·다시 말해줄래?',
+        alternatives: [
+            { phrase: 'Sorry, could you repeat that?', nuance: '죄송하지만 다시 한 번 말씀해 주시겠어요?', exampleEn: 'Sorry, could you repeat that? I missed the last part.', exampleKo: '죄송하지만 다시 한 번 말씀해 주시겠어요? 마지막 부분을 놓쳤어요.' },
+            { phrase: 'I beg your pardon?', nuance: '실례지만 뭐라고 하셨죠? (격식 있고 정중한 되묻기)', exampleEn: "I beg your pardon? I didn't quite follow.", exampleKo: '실례지만 뭐라고 하셨죠? 잘 이해하지 못했어요.' },
+            { phrase: 'Excuse me?', nuance: '실례합니다만, 방금 뭐라고 하셨나요?', exampleEn: 'Excuse me? Could you say that again?', exampleKo: '실례합니다만, 방금 뭐라고 하셨나요?' },
+            { phrase: 'Come again?', nuance: '뭐라고 했어? (친한 사이에서 가볍게 되물을 때)', exampleEn: 'Come again? I was looking away.', exampleKo: '뭐라고 했어? 딴 데 보고 있었어.' },
+            { phrase: 'Could you say that once more?', nuance: '그 말씀 한 번만 더 해주시겠어요?', exampleEn: 'Could you say that once more, please?', exampleKo: '그 말씀 한 번만 더 해주시겠어요?' },
+            { phrase: "I'm sorry, could you clarify that?", nuance: '죄송하지만 그 부분을 조금 더 명확히 설명해 주시겠어요?', exampleEn: "I'm sorry, could you clarify that point?", exampleKo: '죄송하지만 그 부분을 조금 더 명확히 설명해 주시겠어요?' },
+            { phrase: 'Would you mind repeating that, please?', nuance: '번거로우시겠지만 다시 한 번만 말씀해 주시겠어요? (매우 공손한 비즈니스 표현)', exampleEn: 'Would you mind repeating that, please? I want to take notes.', exampleKo: '번거로우시겠지만 다시 한 번만 말씀해 주시겠어요? 메모를 하고 싶어서요.' },
+            { phrase: "Sorry, I didn't quite hear you.", nuance: '죄송해요, 말씀을 잘 못 들었어요.', exampleEn: "Sorry, I didn't quite hear you over the noise.", exampleKo: '죄송해요, 시끄러워서 말씀을 잘 못 들었어요.' },
+            { phrase: 'Could you say that more slowly?', nuance: '조금만 더 천천히 말씀해 주시겠어요?', exampleEn: "Could you say that more slowly? My English isn't perfect.", exampleKo: '조금만 더 천천히 말씀해 주시겠어요? 제가 영어가 완벽하지 않아서요.' },
+            { phrase: 'Excuse me, what did you say?', nuance: '실례지만 방금 뭐라고 말씀하셨죠?', exampleEn: 'Excuse me, what did you say just now?', exampleKo: '실례지만 방금 뭐라고 말씀하셨죠?' },
+        ],
+    },
+    {
+        id: 21, title: 'I love you', koreanNuance: '사랑해',
+        alternatives: [
+            { phrase: 'You mean the world to me.', nuance: '넌 나에게 세상 전부야.', exampleEn: 'You mean the world to me, truly.', exampleKo: '넌 정말로 나에게 세상 전부야.' },
+            { phrase: 'I adore you.', nuance: '널 정말 아끼고 사랑해.', exampleEn: 'I adore you more than words can say.', exampleKo: '말로 다 표현 못 할 만큼 널 아끼고 사랑해.' },
+            { phrase: "You're the reason I smile.", nuance: '내가 웃는 이유는 바로 너야.', exampleEn: "You're the reason I smile every day.", exampleKo: '매일 내가 웃는 이유는 바로 너야.' },
+            { phrase: "You're my everything.", nuance: '넌 나의 모든 것이야.', exampleEn: "You're my everything, and I mean that.", exampleKo: '넌 나의 모든 것이야, 진심으로.' },
+            { phrase: 'My heart belongs to you.', nuance: '내 마음은 온전히 네 거야.', exampleEn: 'My heart belongs to you alone.', exampleKo: '내 마음은 오직 너에게만 있어.' },
+            { phrase: "I'm crazy about you.", nuance: '난 너한테 완전히 푹 빠졌어.', exampleEn: "I'm crazy about you, honestly.", exampleKo: '솔직히 난 너한테 완전히 푹 빠졌어.' },
+            { phrase: "I can't imagine life without you.", nuance: '네가 없는 삶은 상상할 수도 없어.', exampleEn: "I can't imagine life without you.", exampleKo: '네가 없는 삶은 상상할 수도 없어.' },
+            { phrase: "Without you, I'm incomplete.", nuance: '네가 없으면 난 불완전해.', exampleEn: "Without you, I'm incomplete.", exampleKo: '네가 없으면 난 불완전해.' },
+            { phrase: "You're my soulmate.", nuance: '넌 내 영혼의 단짝이야.', exampleEn: "You're my soulmate, through and through.", exampleKo: '넌 정말로 내 영혼의 단짝이야.' },
+            { phrase: "I'm devoted to you.", nuance: '난 오직 너에게만 헌신할 거야·한결같이 사랑해.', exampleEn: "I'm devoted to you, now and always.", exampleKo: '지금도 앞으로도 난 너에게 한결같이 헌신할 거야.' },
+        ],
+    },
 ];
 
 /** 화면 표시용: 최신 등록(id 큰 값)이 먼저 오도록 정렬한 복사본을 돌려준다. */
