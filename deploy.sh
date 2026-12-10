@@ -17,7 +17,8 @@ mkdir -p "$STAGE"
 for f in index.html favicon.ico "DAYNIZE LOGO ONLY.png" admin-gate.css admin-gate.js \
          auth-paywall-guard.js membership-status.js exit-quiz.css exit-quiz.js \
          notes.css notes.js pop-article.css courses.json robots.txt sitemap.xml CNAME \
-         _headers verb-dictionary.css verb-dictionary.js verb-dictionary-data.mjs; do
+         _headers verb-dictionary.css verb-dictionary.js verb-dictionary-data.mjs \
+         verb-dictionary.html verb-dictionary-page.css verb-dictionary-page.js; do
   cp "$SRC/$f" "$STAGE/$f"
 done
 

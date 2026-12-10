@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <title>동사활용사전 | DAYNIZE</title>
+    <meta name="description"
+        content="동사 하나로 17가지 속마음을 말하는 법. 단어를 검색하고 어미 하나로 시제와 심리 뉘앙스를 바로 확인하세요.">
+    <meta name="robots" content="index, follow">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+    <link rel="stylesheet" href="verb-dictionary-page.css">
+</head>
+
+<body>
+    <header class="vdp-header">
+        <a class="vdp-back" href="/">← 메인으로</a>
+        <a class="vdp-logo" href="/" aria-label="DAYNIZE 홈">
+            <img src="DAYNIZE LOGO ONLY.png" alt="DAYNIZE">
+        </a>
+    </header>
+
+    <main class="vdp-main">
+        <h1 class="vdp-title">동사활용사전</h1>
+
+        <form id="vdp-search-form" class="vdp-search-row" role="search">
+            <input type="search" id="vdp-search" class="vdp-search-input"
+                placeholder="영어 철자나 한국어 뜻으로 검색 (예: get, 도착)" autocomplete="off">
+            <button type="submit" class="vdp-search-btn" aria-label="찾기">🔍 찾기</button>
+        </form>
+
+        <p id="vdp-step2-message" class="vdp-message" hidden></p>
+
+        <section id="vdp-step2" class="vdp-word-card" hidden>
+            <div class="vdp-word-head">
+                <strong id="vdp-word" class="vdp-word"></strong>
+                <span id="vdp-phonetic" class="vdp-phonetic"></span>
+                <button type="button" id="vdp-word-speak" class="vdp-speak-btn">🔊 원어민 발음</button>
+            </div>
+            <p id="vdp-korean-meaning" class="vdp-korean-meaning"></p>
+            <p id="vdp-english-def" class="vdp-english-def"></p>
+            <button type="button" id="vdp-open-step3" class="vdp-cta-btn">다양한 동사활용으로 보기</button>
+            <p id="vdp-not-verb-notice" class="vdp-not-verb-notice" hidden>동사(verb)가 아니어서 17가지 동사 활용은 제공되지 않습니다.</p>
+        </section>
+
+        <section id="vdp-step3" class="vdp-step3" hidden>
+            <div class="vdp-pattern-nav">
+                <button type="button" id="vdp-pattern-prev" class="vdp-nav-arrow" aria-label="이전 뉘앙스">‹</button>
+                <select id="vdp-pattern-select" class="vdp-pattern-select" aria-label="뉘앙스 선택"></select>
+                <button type="button" id="vdp-pattern-next" class="vdp-nav-arrow" aria-label="다음 뉘앙스">›</button>
+            </div>
+
+            <div id="vdp-result" class="vdp-result"></div>
+
+            <details id="vdp-full-list" class="vdp-full-list">
+                <summary>📋 17가지 변형 한눈에 전체 보기</summary>
+                <div id="vdp-full-list-body"></div>
+            </details>
+        </section>
+    </main>
+
+    <script type="module" src="verb-dictionary-page.js"></script>
+</body>
+
+</html>

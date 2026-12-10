@@ -1,0 +1,365 @@
+:root {
+    color-scheme: light;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #ffffff;
+    color: #202b27;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Noto Sans KR', sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+.vdp-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 18px 20px;
+}
+
+.vdp-back {
+    color: #59635d;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.vdp-back:hover {
+    color: #053A41;
+}
+
+.vdp-logo img {
+    display: block;
+    height: 22px;
+    width: auto;
+}
+
+.vdp-main {
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 24px 20px 80px;
+}
+
+.vdp-title {
+    margin: 24px 0 28px;
+    font-size: clamp(24px, 4vw, 30px);
+    font-weight: 800;
+    color: #053A41;
+    text-align: center;
+}
+
+/* ---------- 검색창 ---------- */
+.vdp-search-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 28px;
+}
+
+.vdp-search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 16px 18px;
+    font-size: 16px;
+    border: 2px solid #e2e8e4;
+    border-radius: 14px;
+    color: #053A41;
+    font-family: inherit;
+}
+
+.vdp-search-input:focus {
+    outline: none;
+    border-color: #FF6648;
+}
+
+.vdp-search-btn {
+    flex: 0 0 auto;
+    padding: 0 20px;
+    border: none;
+    border-radius: 14px;
+    background: #FF6648;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.vdp-search-btn:hover {
+    background: #e85a3e;
+}
+
+.vdp-message {
+    text-align: center;
+    color: #59635d;
+    font-size: 14.5px;
+    margin: 12px 0 28px;
+}
+
+/* ---------- 2단계: 검색한 단어 카드 ---------- */
+.vdp-word-card {
+    padding: 24px;
+    border: 1px solid #e2e8e4;
+    border-radius: 18px;
+    margin-bottom: 28px;
+}
+
+.vdp-word-head {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.vdp-word {
+    font-size: 26px;
+    font-weight: 800;
+    color: #053A41;
+}
+
+.vdp-phonetic {
+    font-size: 15px;
+    color: #FF6648;
+    font-weight: 600;
+}
+
+.vdp-speak-btn {
+    margin-left: auto;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 10px;
+    background: #053A41;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.vdp-speak-btn:hover {
+    background: #0A454C;
+}
+
+.vdp-korean-meaning {
+    margin: 0 0 6px;
+    font-size: 19px;
+    font-weight: 700;
+    color: #053A41;
+}
+
+.vdp-english-def {
+    margin: 0 0 18px;
+    color: #59635d;
+    font-size: 14.5px;
+    line-height: 1.6;
+}
+
+.vdp-cta-btn {
+    display: block;
+    width: 100%;
+    padding: 16px 18px;
+    border: none;
+    border-radius: 14px;
+    background: #FF6648;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(255, 102, 72, .3);
+}
+
+.vdp-cta-btn:hover {
+    background: #e85a3e;
+}
+
+.vdp-not-verb-notice {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: rgba(5, 58, 65, .06);
+    color: #59635d;
+    font-size: 13.5px;
+    text-align: center;
+}
+
+/* ---------- 3단계: 17가지 변형 ---------- */
+.vdp-pattern-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.vdp-nav-arrow {
+    flex: 0 0 auto;
+    width: 42px;
+    height: 42px;
+    border: 1px solid #e2e8e4;
+    border-radius: 50%;
+    background: #fff;
+    color: #053A41;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.vdp-nav-arrow:hover {
+    background: #f5f8f6;
+}
+
+.vdp-pattern-select {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid #e2e8e4;
+    border-radius: 12px;
+    background: #fff;
+    color: #053A41;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+}
+
+.vdp-result,
+.vdp-list-card {
+    background: linear-gradient(135deg, #0A454C, #175860);
+    border-radius: 18px;
+    padding: 26px 24px;
+    color: #eef3ef;
+}
+
+.vdp-result-label,
+.vdp-list-card-label {
+    margin: 0 0 14px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #FF9777;
+    letter-spacing: .02em;
+}
+
+.vdp-ko-sentence {
+    font-size: 19px;
+    line-height: 1.6;
+    margin: 0 0 12px;
+}
+
+.vdp-ko-ending {
+    color: #FF9777;
+}
+
+.vdp-en-sentence {
+    font-size: 20px;
+    line-height: 1.7;
+    margin: 0 0 16px;
+    font-weight: 600;
+}
+
+.vdp-en-engine {
+    color: #FF9777;
+}
+
+.vdp-en-verb {
+    color: #8fe3c7;
+}
+
+.vdp-en-plain {
+    color: #eef3ef;
+}
+
+.vdp-liaison,
+.vdp-nuance {
+    font-size: 14px;
+    line-height: 1.6;
+    color: #cfe3df;
+    margin: 0 0 8px;
+}
+
+.vdp-liaison strong,
+.vdp-nuance strong {
+    color: #fff;
+}
+
+.vdp-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+}
+
+.vdp-action-btn {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .14);
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.vdp-action-btn:hover {
+    background: rgba(255, 255, 255, .24);
+}
+
+/* ---------- 하단 전체 보기 아코디언 ---------- */
+.vdp-full-list {
+    margin-top: 28px;
+    text-align: center;
+}
+
+.vdp-full-list summary {
+    display: inline-block;
+    cursor: pointer;
+    color: #59635d;
+    font-size: 13.5px;
+    font-weight: 600;
+    list-style: none;
+}
+
+.vdp-full-list summary::-webkit-details-marker {
+    display: none;
+}
+
+.vdp-full-list summary:hover {
+    color: #053A41;
+}
+
+#vdp-full-list-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 18px;
+    text-align: left;
+}
+
+@media (max-width: 480px) {
+    .vdp-main {
+        padding: 16px 16px 60px;
+    }
+
+    .vdp-word-card {
+        padding: 18px;
+    }
+
+    .vdp-result,
+    .vdp-list-card {
+        padding: 20px 18px;
+    }
+
+    .vdp-ko-sentence {
+        font-size: 17px;
+    }
+
+    .vdp-en-sentence {
+        font-size: 18px;
+    }
+
+    .vdp-speak-btn {
+        margin-left: 0;
+    }
+}
