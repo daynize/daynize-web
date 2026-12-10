@@ -164,10 +164,14 @@
 .vd-search-row {
     position: relative;
     margin-bottom: 14px;
+    display: flex;
+    gap: 8px;
 }
 
 .vd-search-input {
-    width: 100%;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
     box-sizing: border-box;
     padding: 14px 16px;
     font-size: 16px;
@@ -182,6 +186,21 @@
     border-color: #FF6648;
 }
 
+.vd-search-btn {
+    flex: 0 0 auto;
+    padding: 0 18px;
+    border-radius: 14px;
+    background: #FF6648;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.vd-search-btn:hover {
+    background: #e85a3e;
+}
+
 .vd-search-results {
     position: absolute;
     left: 0;
@@ -193,7 +212,7 @@
     box-shadow: 0 16px 36px rgba(5, 58, 65, .18);
     max-height: 320px;
     overflow-y: auto;
-    z-index: 20;
+    z-index: 40;
     padding: 6px;
 }
 
@@ -353,6 +372,33 @@
     color: #345d4d;
     font-size: 13px;
     font-style: italic;
+    line-height: 1.5;
+}
+
+/* 동사가 아닌 단어(명사/형용사)를 검색했을 때의 안내 문구 */
+.vd-external-notice {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: rgba(255, 102, 72, .1);
+    color: #c24b2f;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+/* 외부 사전에서 바로 적용된 동사의 17종 변형 화면 상단 요약 바(영영 뜻풀이 + 발음) */
+.vd-external-summary {
+    margin-bottom: 16px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: #f5f8f6;
+}
+
+.vd-external-summary-def {
+    margin: 8px 0 0;
+    color: #345d4d;
+    font-size: 13.5px;
     line-height: 1.5;
 }
 
@@ -670,7 +716,6 @@
     .vd-dialog-inner,
     .vd-widget,
     .vd-panel,
-    .vd-search-row,
     #vd-normal-mode,
     .vd-current-verb-row,
     .vd-mode-toggles,
@@ -687,12 +732,33 @@
         overflow-x: hidden;
     }
 
+    /* 검색창 줄은 overflow-x만 hidden으로 둬도 안 되는 요소다 — 아래로 열리는
+       검색 결과 드롭다운이 absolute로 바깥에 걸치는데, overflow-x를 하나라도 hidden으로
+       주면 명시하지 않은 overflow-y가 자동으로 auto가 되어 드롭다운을 잘라 버린다.
+       그래서 여기는 overflow를 visible로 두고, max-width만 적용한다. */
+    .vd-search-row {
+        max-width: 100%;
+        overflow: visible;
+    }
+
     .vd-dialog-inner {
         padding: 16px;
     }
 
-    /* 닫기 버튼이 결과 카드와 같은 높이에서 겹치지 않도록 항상 위에 오게 한다. */
+    /* PC는 float: right + left: 100%로 sticky를 흉내 내는데, 모바일에서는 이 조합이
+       불안정해서(브라우저에 따라 float가 sticky의 '고정된 행'을 제대로 못 비워 둬서)
+       아래 검색창/본문과 겹치는 원인이 된다. 모바일만 따로 분리해서 float 없는 진짜
+       블록 요소로 만들어 자기 높이를 정상적으로 차지하게 한다 — 그래야 그 아래
+       .vd-widget이 항상 확실하게 아래로 밀린다. */
     .vd-dialog-close {
+        position: sticky;
+        top: 0;
+        float: none;
+        left: auto;
+        display: block;
+        width: fit-content;
+        margin: 0 0 8px auto;
+        line-height: 1.2;
         z-index: 30;
     }
 
@@ -718,13 +784,6 @@
 
     .vd-external {
         order: 4;
-    }
-
-    /* '✕ 닫기' 버튼 높이를 고정값으로 못박아서, 아래 #vd-result의 sticky top 오프셋이
-       실제 버튼 높이와 어긋나 겹치는 일이 없게 한다. */
-    .vd-dialog-close {
-        line-height: 1.2;
-        margin-bottom: 8px;
     }
 
     /* 뱃지/제목만 남기고 부제(긴 설명 문장)는 모바일에서 생략해 헤더 높이를 줄인다.

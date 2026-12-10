@@ -3477,13 +3477,15 @@
                         <p class="vd-card-sub">동사 하나로 17가지 속마음을 말하는 법 — 단어를 검색하고 한국어 말끝 버튼만 눌러보세요.</p>
                     </div>
                     <div class="vd-panel">
-                        <div class="vd-search-row">
-                            <input type="text" id="vd-search" class="vd-search-input"
+                        <form id="vd-search-form" class="vd-search-row" role="search">
+                            <input type="search" id="vd-search" class="vd-search-input"
                                 placeholder="영어 철자나 한국어 뜻으로 검색 (예: get, 도착)" autocomplete="off">
+                            <button type="submit" class="vd-search-btn" aria-label="검색">🔍 검색</button>
                             <div id="vd-search-results" class="vd-search-results" hidden></div>
-                        </div>
+                        </form>
                         <div id="vd-chips" class="vd-chips"></div>
                         <div id="vd-normal-mode">
+                            <div id="vd-external-summary" class="vd-external-summary" hidden></div>
                             <div class="vd-current-verb-row">
                                 <p id="vd-current-verb" class="vd-current-verb"></p>
                                 <div class="vd-mode-toggles">

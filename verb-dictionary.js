@@ -72,6 +72,7 @@ function mount(root) {
     let listMode = false;
     let blindMode = false;
 
+    const searchForm = root.querySelector('#vd-search-form');
     const searchInput = root.querySelector('#vd-search');
     const searchResults = root.querySelector('#vd-search-results');
     const chipRow = root.querySelector('#vd-chips');
@@ -83,6 +84,7 @@ function mount(root) {
     const currentVerbLabel = root.querySelector('#vd-current-verb');
     const normalMode = root.querySelector('#vd-normal-mode');
     const externalPanel = root.querySelector('#vd-external');
+    const externalSummary = root.querySelector('#vd-external-summary');
 
     chipRow.innerHTML = POPULAR_CHIPS.map((base) => {
         const entry = ALL_ENTRIES.find((e) => e.b === base);
@@ -167,7 +169,17 @@ function mount(root) {
         searchResults.innerHTML = '';
         searchResults.hidden = true;
         exitExternalMode();
+        hideExternalSummary();
         render();
+    }
+
+    /** 207개(+구동사 7개) 안에서 철자(기본형/활용형) 완전 일치만 인정한다 — 부분 일치는
+     *  기존 드롭다운(검색 결과 목록)에서 사람이 직접 고르게 두고, 여기서는 '엔터 한 번에
+     *  바로 그 동사로 전환'해도 안전할 만큼 명확한 경우만 자동 적용한다. */
+    function findExactLocalEntry(query) {
+        const q = query.trim().toLowerCase();
+        if (!q) return null;
+        return ALL_ENTRIES.find((entry) => entry.b === q || entry.f.some((form) => form.toLowerCase() === q)) || null;
     }
 
     function selectPattern(id) {
@@ -314,6 +326,7 @@ function mount(root) {
                 ${phoneticText ? `<span class="vd-external-phonetic">${escapeHtml(phoneticText)}</span>` : ''}
                 <button type="button" class="vd-external-speak-btn" data-external-speak data-external-audio="${escapeHtml(audioUrl)}" data-external-word="${escapeHtml(word)}">🔊 원어민 발음 듣기</button>
             </div>
+            ${!isVerb ? `<p class="vd-external-notice">'${escapeHtml(word)}'는 명사/형용사입니다. 동사활용사전은 동사(verb)만 17가지로 변형할 수 있습니다.</p>` : ''}
             ${isVerb ? `
                 <button type="button" class="vd-external-conjugate-btn" data-external-conjugate="${escapeHtml(word)}" data-external-korean="${escapeHtml(koreanMeaning || '')}">⚡ 이 동사로 17가지 변형 바로 해보기</button>
                 ${referenceExample ? `<p class="vd-external-reference">💬 실제 예문 참고: "${escapeHtml(referenceExample)}"</p>` : ''}
@@ -322,10 +335,42 @@ function mount(root) {
         `;
     }
 
-    function activateExternalVerb(word, koreanMeaning) {
+    function renderExternalSummary(word, phoneticText, audioUrl, firstDefinition) {
+        externalSummary.hidden = false;
+        externalSummary.innerHTML = `
+            <div class="vd-external-head">
+                <strong class="vd-external-word">${escapeHtml(word)}</strong>
+                ${phoneticText ? `<span class="vd-external-phonetic">${escapeHtml(phoneticText)}</span>` : ''}
+                <button type="button" class="vd-external-speak-btn" data-summary-speak data-external-audio="${escapeHtml(audioUrl)}" data-external-word="${escapeHtml(word)}">🔊 원어민 발음 듣기</button>
+            </div>
+            ${firstDefinition ? `<p class="vd-external-summary-def">${escapeHtml(firstDefinition)}</p>` : ''}
+        `;
+    }
+
+    function hideExternalSummary() {
+        externalSummary.hidden = true;
+        externalSummary.innerHTML = '';
+    }
+
+    externalSummary.addEventListener('click', (event) => {
+        const speakBtn = event.target.closest('[data-summary-speak]');
+        if (!speakBtn) return;
+        const audioUrl = speakBtn.dataset.externalAudio || '';
+        const word = speakBtn.dataset.externalWord || '';
+        if (audioUrl) {
+            const audio = new Audio(audioUrl.startsWith('http') ? audioUrl : `https:${audioUrl}`);
+            audio.play().catch(() => speak(word, 0.95));
+        } else {
+            speak(word, 0.95);
+        }
+    });
+
+    function activateExternalVerb(word, koreanMeaning, dictInfo) {
         selectedEntry = buildExternalEntry(word, koreanMeaning || null);
         currentVerbLabel.textContent = `${selectedEntry.b} — 외부 사전에서 가져온 동사`;
         exitExternalMode();
+        if (dictInfo) renderExternalSummary(word, dictInfo.phoneticText, dictInfo.audioUrl, dictInfo.firstDefinition);
+        else hideExternalSummary();
         render();
     }
 
@@ -359,7 +404,10 @@ function mount(root) {
         }
     }
 
-    async function runExternalSearch(rawQuery) {
+    /** autoApply=true: 동사(verb) 뜻이 있으면 카드를 보여주지 않고 바로 17종 변형 화면에
+     *  적용한다(검색 Enter/검색 버튼 흐름). false: 기존처럼 사전 카드를 먼저 보여주고
+     *  '⚡ 변형 바로 해보기' 버튼으로 사용자가 직접 적용하게 둔다(목록의 🌐 버튼 흐름). */
+    async function runExternalSearch(rawQuery, { autoApply = false } = {}) {
         const query = (rawQuery || '').trim();
         if (!query) return;
         if (!/[a-zA-Z]/.test(query)) {
@@ -369,17 +417,36 @@ function mount(root) {
         const word = query.toLowerCase();
         renderExternalMessage('외부 사전에서 단어 정보를 불러오는 중...', false);
         try {
-            const [dictResult, koreanMeaning] = await Promise.all([
+            const [dictData, koreanMeaning] = await Promise.all([
                 fetch(`${DICTIONARY_API_BASE}${encodeURIComponent(word)}`).then((response) => {
                     if (!response.ok) throw new Error('not found');
                     return response.json();
                 }),
                 fetchKoreanVerbMeaning(word),
             ]);
-            renderExternalResult(word, dictResult[0], koreanMeaning);
+            const entry = dictData[0];
+            const verbMeaning = (entry.meanings || []).find((m) => m.partOfSpeech === 'verb');
+            if (autoApply && verbMeaning) {
+                const phoneticText = entry.phonetic || entry.phonetics?.find((p) => p.text)?.text || '';
+                const audioUrl = entry.phonetics?.find((p) => p.audio)?.audio || '';
+                const firstDefinition = verbMeaning.definitions?.find((d) => d.definition)?.definition || '';
+                activateExternalVerb(word, koreanMeaning, { phoneticText, audioUrl, firstDefinition });
+                return;
+            }
+            renderExternalResult(word, entry, koreanMeaning);
         } catch {
             renderExternalMessage('사전에서 해당 단어를 찾지 못했습니다. 영어 철자를 다시 확인해 주세요.', true);
         }
+    }
+
+    /** 검색 "실행"(Enter/검색 버튼/search 이벤트) 공통 진입점. 타이핑 중 실시간 드롭다운과는
+     *  별개로, 사용자가 명시적으로 검색을 실행했을 때만 즉시 적용까지 이어진다. */
+    async function handleSearchSubmit(rawQuery) {
+        const query = (rawQuery || '').trim();
+        if (!query) return;
+        const localMatch = findExactLocalEntry(query);
+        if (localMatch) { await selectVerb(localMatch.b); return; }
+        await runExternalSearch(query, { autoApply: true });
     }
 
     externalPanel.addEventListener('click', (event) => {
@@ -403,11 +470,26 @@ function mount(root) {
         if (!q.trim()) { searchResults.hidden = true; return; }
         renderSearchResults(q);
     });
-    searchInput.addEventListener('keydown', (event) => {
-        if (event.key !== 'Enter') return;
+
+    // 검색 "실행"은 PC/모바일 어떤 입력 방식으로도 한 번만 반영되게 한다.
+    // - form submit: 검색 버튼 클릭 + 입력창에서의 Enter를 전부 커버(모바일 가상
+    //   키보드가 keydown Enter를 안 쏴주는 브라우저에서도 submit은 동작한다).
+    // - search 이벤트: type="search" 입력창에서 Enter 시 추가로 들어오는 보험.
+    // 두 이벤트가 같은 검색어로 거의 동시에 겹쳐 들어와도 중복 실행되지 않게 짧게 묶는다.
+    let lastSearchSubmit = { query: '', time: 0 };
+    function triggerSearchSubmit(rawQuery) {
+        const query = (rawQuery || '').trim();
+        const now = Date.now();
+        if (query === lastSearchSubmit.query && now - lastSearchSubmit.time < 500) return;
+        lastSearchSubmit = { query, time: now };
+        handleSearchSubmit(query);
+    }
+    searchForm.addEventListener('submit', (event) => {
         event.preventDefault();
-        runExternalSearch(searchInput.value);
+        triggerSearchSubmit(searchInput.value);
     });
+    searchInput.addEventListener('search', () => triggerSearchSubmit(searchInput.value));
+
     searchResults.addEventListener('click', (event) => {
         const item = event.target.closest('.vd-result-item');
         if (item) { selectVerb(item.dataset.verb); return; }
