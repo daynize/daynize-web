@@ -345,6 +345,17 @@
     background: #e85a3e;
 }
 
+.vd-external-reference {
+    margin: 0 0 16px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(5, 58, 65, .06);
+    color: #345d4d;
+    font-size: 13px;
+    font-style: italic;
+    line-height: 1.5;
+}
+
 .vd-external-body {
     display: flex;
     flex-direction: column;

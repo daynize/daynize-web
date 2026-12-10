@@ -256,10 +256,14 @@ function mount(root) {
         `;
     }
 
-    function renderExternalResult(word, entry) {
+    function renderExternalResult(word, entry, koreanMeaning) {
         const phoneticText = entry.phonetic || entry.phonetics?.find((p) => p.text)?.text || '';
         const audioUrl = entry.phonetics?.find((p) => p.audio)?.audio || '';
-        const isVerb = (entry.meanings || []).some((m) => m.partOfSpeech === 'verb');
+        const verbMeaning = (entry.meanings || []).find((m) => m.partOfSpeech === 'verb');
+        const isVerb = !!verbMeaning;
+        // 16가지 변형은 범용 '주어+동사' 템플릿으로 조립하므로, 사전의 실제 예문은 템플릿에
+        // 억지로 끼워 넣지 않고 참고용 레퍼런스 문장으로만 함께 보여준다.
+        const referenceExample = verbMeaning?.definitions?.find((d) => d.example)?.example || '';
         const meaningsHtml = (entry.meanings || []).map((meaning) => {
             const posClass = String(meaning.partOfSpeech || '').replace(/[^a-zA-Z]/g, '') || 'etc';
             const defs = (meaning.definitions || []).slice(0, 3).map((d) => `
@@ -280,16 +284,40 @@ function mount(root) {
                 ${phoneticText ? `<span class="vd-external-phonetic">${escapeHtml(phoneticText)}</span>` : ''}
                 <button type="button" class="vd-external-speak-btn" data-external-speak data-external-audio="${escapeHtml(audioUrl)}" data-external-word="${escapeHtml(word)}">🔊 원어민 발음 듣기</button>
             </div>
-            ${isVerb ? `<button type="button" class="vd-external-conjugate-btn" data-external-conjugate="${escapeHtml(word)}">⚡ 이 동사로 16가지 변형 바로 해보기</button>` : ''}
+            ${isVerb ? `
+                <button type="button" class="vd-external-conjugate-btn" data-external-conjugate="${escapeHtml(word)}" data-external-korean="${escapeHtml(koreanMeaning || '')}">⚡ 이 동사로 16가지 변형 바로 해보기</button>
+                ${referenceExample ? `<p class="vd-external-reference">💬 실제 예문 참고: "${escapeHtml(referenceExample)}"</p>` : ''}
+            ` : ''}
             <div class="vd-external-body">${meaningsHtml || '<p>뜻풀이 정보를 찾을 수 없습니다.</p>'}</div>
         `;
     }
 
-    function activateExternalVerb(word) {
-        selectedEntry = buildExternalEntry(word);
+    function activateExternalVerb(word, koreanMeaning) {
+        selectedEntry = buildExternalEntry(word, koreanMeaning || null);
         currentVerbLabel.textContent = `${selectedEntry.b} — 외부 사전에서 가져온 동사`;
         exitExternalMode();
         render();
+    }
+
+    // MyMemory 번역 결과를 '~다'로 끝나는 한국어 동사 사전형으로 정제한다.
+    // 번역 실패나 영문 반환은 null을 돌려줘 buildExternalEntry가 자체 폴백을 쓰게 한다.
+    function normalizeKoreanVerb(raw) {
+        if (!raw) return null;
+        const text = String(raw).trim().replace(/[.!?"'`]/g, '').trim();
+        if (!text || /[a-zA-Z]/.test(text)) return null;
+        return text.endsWith('다') ? text : `${text}하다`;
+    }
+
+    async function fetchKoreanVerbMeaning(word) {
+        try {
+            const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(`to ${word}`)}&langpair=en|ko`;
+            const response = await fetch(url);
+            if (!response.ok) return null;
+            const data = await response.json();
+            return normalizeKoreanVerb(data?.responseData?.translatedText);
+        } catch {
+            return null;
+        }
     }
 
     async function runExternalSearch(rawQuery) {
@@ -302,10 +330,14 @@ function mount(root) {
         const word = query.toLowerCase();
         renderExternalMessage('외부 사전에서 단어 정보를 불러오는 중...', false);
         try {
-            const response = await fetch(`${DICTIONARY_API_BASE}${encodeURIComponent(word)}`);
-            if (!response.ok) throw new Error('not found');
-            const data = await response.json();
-            renderExternalResult(word, data[0]);
+            const [dictResult, koreanMeaning] = await Promise.all([
+                fetch(`${DICTIONARY_API_BASE}${encodeURIComponent(word)}`).then((response) => {
+                    if (!response.ok) throw new Error('not found');
+                    return response.json();
+                }),
+                fetchKoreanVerbMeaning(word),
+            ]);
+            renderExternalResult(word, dictResult[0], koreanMeaning);
         } catch {
             renderExternalMessage('사전에서 해당 단어를 찾지 못했습니다. 영어 철자를 다시 확인해 주세요.', true);
         }
@@ -314,7 +346,7 @@ function mount(root) {
     externalPanel.addEventListener('click', (event) => {
         if (event.target.closest('[data-external-back]')) { exitExternalMode(); return; }
         const conjugateBtn = event.target.closest('[data-external-conjugate]');
-        if (conjugateBtn) { activateExternalVerb(conjugateBtn.dataset.externalConjugate); return; }
+        if (conjugateBtn) { activateExternalVerb(conjugateBtn.dataset.externalConjugate, conjugateBtn.dataset.externalKorean); return; }
         const speakBtn = event.target.closest('[data-external-speak]');
         if (!speakBtn) return;
         const audioUrl = speakBtn.dataset.externalAudio || '';

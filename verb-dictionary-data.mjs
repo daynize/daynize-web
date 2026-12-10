@@ -626,7 +626,10 @@ export function conjugateEnglishVerb(rawBase) {
 /** 외부 사전에서 가져온 동사를 16종 변형 엔진에 바로 연결하기 위한 합성 entry.
  *  한국어 뜻을 번역할 방법이 없으므로 '그것을 [영어원형]하다' 틀을 쓴다 — 마지막 음절이
  *  한글 '하'로 끝나 기존 하다-동사 활용 엔진이 그대로, 정확하게 작동한다. */
-export function buildExternalEntry(base) {
+export function buildExternalEntry(base, koreanMeaning) {
     const lower = base.trim().toLowerCase();
-    return { b: lower, f: conjugateEnglishVerb(lower), k: `그것을 ${lower}하다`, c: 'it' };
+    const k = koreanMeaning && koreanMeaning.trim() ? koreanMeaning.trim() : `${lower}하다`;
+    // 목적어('그것을'/'it')를 억지로 붙이지 않는다 — 모든 동사가 자동사/타동사인지
+    // 알 수 없으므로, 어떤 동사에도 안전한 '주어+동사'만으로 16가지 패턴을 조립한다.
+    return { b: lower, f: conjugateEnglishVerb(lower), k, c: '' };
 }
