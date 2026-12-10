@@ -1,0 +1,368 @@
+import {
+    ALL_ENTRIES, PATTERNS, PATTERN_GROUPS, POPULAR_CHIPS,
+    isFree, buildSentence, searchEntries, buildExternalEntry,
+} from './verb-dictionary-data.mjs';
+import { getAccessState, requireActionAccess } from './auth-paywall-guard.js';
+
+const DICTIONARY_API_BASE = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
+
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+const root = document.querySelector('#verb-dictionary-widget');
+if (root) mount(root);
+
+// INTERMEDIATE COURSE 카드 캐러셀: 기존 PREMIUM COURSE의 category-track/category-card CSS를
+// 그대로 재사용하는 별도 트랙이라, 기존 categoryTrack/renderCategories 로직은 전혀 건드리지 않는다.
+mountIntermediateCarousel();
+
+function mountIntermediateCarousel() {
+    const track = document.querySelector('#intermediate-track');
+    const dialog = document.querySelector('#vd-dialog');
+    const toast = document.querySelector('#vd-toast');
+    if (!track || !dialog) return;
+
+    let toastTimer = null;
+    function showToast(message) {
+        if (!toast) return;
+        toast.textContent = message;
+        toast.hidden = false;
+        requestAnimationFrame(() => toast.classList.add('vd-toast-visible'));
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            toast.classList.remove('vd-toast-visible');
+            setTimeout(() => { toast.hidden = true; }, 250);
+        }, 2400);
+    }
+
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) dialog.close();
+    });
+    dialog.querySelectorAll('[data-close-vd-dialog]').forEach((button) => {
+        button.addEventListener('click', () => dialog.close());
+    });
+
+    track.addEventListener('click', (event) => {
+        const card = event.target.closest('[data-intermediate-id]');
+        if (!card) return;
+        if (card.dataset.intermediateId === 'verb-dictionary') dialog.showModal();
+        else showToast('중급 후속 강의가 순차 오픈될 예정입니다.');
+    });
+
+    track.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        track.scrollBy({ left: event.key === 'ArrowRight' ? 290 : -290, behavior: 'smooth' });
+    });
+
+    document.querySelectorAll('[data-intermediate-scroll]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const card = track.querySelector('.category-card');
+            const distance = card ? card.getBoundingClientRect().width + 18 : 280;
+            track.scrollBy({ left: distance * Number(button.dataset.intermediateScroll), behavior: 'smooth' });
+        });
+    });
+}
+
+function mount(root) {
+    let unlocked = false;
+    let selectedEntry = ALL_ENTRIES.find((e) => e.b === 'get');
+    let selectedPatternId = 1;
+    let listMode = false;
+    let blindMode = false;
+
+    const searchInput = root.querySelector('#vd-search');
+    const searchResults = root.querySelector('#vd-search-results');
+    const chipRow = root.querySelector('#vd-chips');
+    const grid = root.querySelector('#vd-pattern-grid');
+    const resultPanel = root.querySelector('#vd-result');
+    const listPanel = root.querySelector('#vd-list-panel');
+    const viewToggle = root.querySelector('#vd-view-toggle');
+    const blindToggle = root.querySelector('#vd-blind-toggle');
+    const currentVerbLabel = root.querySelector('#vd-current-verb');
+    const normalMode = root.querySelector('#vd-normal-mode');
+    const externalPanel = root.querySelector('#vd-external');
+
+    chipRow.innerHTML = POPULAR_CHIPS.map((base) => {
+        const entry = ALL_ENTRIES.find((e) => e.b === base);
+        const locked = !isFree(base);
+        return `<button type="button" class="vd-chip${locked ? ' vd-locked' : ''}" data-verb="${base}">${base}${locked ? ' <span class="vd-lock">🔒</span>' : ''}</button>`;
+    }).join('');
+
+    grid.innerHTML = PATTERN_GROUPS.map((group) => `
+        <div class="vd-pattern-group">
+            <p class="vd-pattern-group-title">${group.title}</p>
+            <div class="vd-pattern-buttons">
+                ${PATTERNS.filter((p) => p.group === group.id).map((p) => `
+                    <button type="button" class="vd-pattern-btn" data-pattern="${p.id}">
+                        <span class="vd-pattern-label">${p.koLabel}</span>
+                        <span class="vd-pattern-tag">${p.grammarTag}</span>
+                    </button>
+                `).join('')}
+            </div>
+        </div>
+    `).join('');
+
+    async function refreshAccess() {
+        try {
+            const access = await getAccessState();
+            unlocked = access.isPaid === true;
+        } catch {
+            unlocked = false;
+        }
+        renderLockStates();
+    }
+    refreshAccess();
+    window.addEventListener('daynize:auth-state-changed', refreshAccess);
+
+    function canOpen(base) {
+        return isFree(base) || unlocked;
+    }
+
+    function renderLockStates() {
+        chipRow.querySelectorAll('.vd-chip').forEach((btn) => {
+            const locked = !canOpen(btn.dataset.verb);
+            btn.classList.toggle('vd-locked', locked);
+        });
+        searchResults.querySelectorAll('.vd-result-item').forEach((item) => {
+            const locked = !canOpen(item.dataset.verb);
+            item.classList.toggle('vd-locked', locked);
+        });
+    }
+
+    async function selectVerb(base) {
+        const entry = ALL_ENTRIES.find((e) => e.b === base);
+        if (!entry) return;
+        if (!canOpen(base)) {
+            await requireActionAccess();
+            return;
+        }
+        selectedEntry = entry;
+        currentVerbLabel.textContent = `${entry.b} — ${entry.k.split('·')[0]}`;
+        searchInput.value = '';
+        searchResults.innerHTML = '';
+        searchResults.hidden = true;
+        exitExternalMode();
+        render();
+    }
+
+    function selectPattern(id) {
+        selectedPatternId = id;
+        grid.querySelectorAll('.vd-pattern-btn').forEach((btn) => {
+            btn.classList.toggle('vd-pattern-active', Number(btn.dataset.pattern) === id);
+        });
+        render();
+    }
+
+    function renderResultCard(target, pattern, labelPrefix = '') {
+        const s = buildSentence(selectedEntry, pattern);
+        const enHtml = s.enParts.map((part) => {
+            if (part.t === 'engine') return `<span class="vd-en-engine">${part.v}</span>`;
+            if (part.t === 'verb') return `<span class="vd-en-verb">${part.v}</span>`;
+            return `<span class="vd-en-plain">${part.v}</span>`;
+        }).join(' ').replace(/\s+([.,])/g, '$1');
+        target.innerHTML = `
+            ${labelPrefix}
+            <p class="vd-ko-sentence">${s.koPrefix}<strong class="vd-ko-ending">${s.koEnding}</strong></p>
+            <p class="vd-en-sentence${blindMode ? ' vd-blind' : ''}" data-reveal-hint="눌러서 확인">${enHtml}</p>
+            <p class="vd-liaison"><strong>연음 가이드</strong> ${s.liaison}</p>
+            <p class="vd-nuance"><strong>속마음</strong> ${s.nuance}</p>
+            <div class="vd-actions">
+                <button type="button" class="vd-action-btn" data-speak="1.0">🔊 1.0x 원어민 발음 듣기</button>
+                <button type="button" class="vd-action-btn" data-speak="0.7">🐢 0.7x 천천히 듣기</button>
+            </div>
+        `;
+        const enEl = target.querySelector('.vd-en-sentence');
+        enEl.addEventListener('click', () => { if (blindMode) enEl.classList.toggle('vd-revealed'); });
+        target.querySelectorAll('[data-speak]').forEach((btn) => {
+            btn.addEventListener('click', () => speak(s.enParts.map((p) => p.v).join(' '), btn.dataset.speak === '1.0' ? 0.95 : 0.65));
+        });
+    }
+
+    function render() {
+        if (listMode) {
+            resultPanel.hidden = true;
+            listPanel.hidden = false;
+            listPanel.innerHTML = '';
+            PATTERNS.forEach((pattern) => {
+                const card = document.createElement('div');
+                card.className = 'vd-list-card';
+                listPanel.appendChild(card);
+                renderResultCard(card, pattern, `<p class="vd-list-card-label">${pattern.koLabel}</p>`);
+            });
+        } else {
+            listPanel.hidden = true;
+            resultPanel.hidden = false;
+            const pattern = PATTERNS.find((p) => p.id === selectedPatternId);
+            renderResultCard(resultPanel, pattern);
+        }
+    }
+
+    let availableVoices = window.speechSynthesis?.getVoices() || [];
+    window.speechSynthesis?.addEventListener('voiceschanged', () => {
+        availableVoices = window.speechSynthesis.getVoices();
+    });
+    function speak(text, rate) {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'en-US';
+        utterance.rate = rate;
+        availableVoices = window.speechSynthesis.getVoices();
+        const preferred = availableVoices.find((voice) => /samantha/i.test(voice.name));
+        if (preferred) utterance.voice = preferred;
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function renderSearchResults(query) {
+        const matches = searchEntries(query).slice(0, 12);
+        const safeQuery = escapeHtml(query.trim());
+        const externalCue = `<button type="button" class="vd-external-trigger" data-external-query="${safeQuery}">🌐 외부 영영사전에서 "${safeQuery}" 뜻·발음 찾기</button>`;
+        if (!matches.length) {
+            searchResults.innerHTML = `<p class="vd-no-result">일치하는 동사가 없어요.</p>${externalCue}`;
+            searchResults.hidden = false;
+            return;
+        }
+        searchResults.innerHTML = matches.map((entry) => {
+            const locked = !canOpen(entry.b);
+            return `<button type="button" class="vd-result-item${locked ? ' vd-locked' : ''}" data-verb="${entry.b}">
+                <span class="vd-result-en">${entry.b}</span>
+                <span class="vd-result-ko">${entry.k.split('·')[0]}</span>
+                ${locked ? '<span class="vd-lock">🔒</span>' : ''}
+            </button>`;
+        }).join('') + externalCue;
+        searchResults.hidden = false;
+    }
+
+    // ---------- 2차 확장 검색: Free Dictionary API ----------
+    function exitExternalMode() {
+        externalPanel.hidden = true;
+        externalPanel.innerHTML = '';
+        normalMode.hidden = false;
+    }
+
+    function enterExternalMode() {
+        normalMode.hidden = true;
+        externalPanel.hidden = false;
+        searchResults.hidden = true;
+    }
+
+    function renderExternalMessage(message, isError) {
+        enterExternalMode();
+        externalPanel.innerHTML = `
+            <button type="button" class="vd-external-back" data-external-back>← 16종 동사 변형 모드로 돌아가기</button>
+            <p class="${isError ? 'vd-external-error' : 'vd-external-loading'}">${escapeHtml(message)}</p>
+        `;
+    }
+
+    function renderExternalResult(word, entry) {
+        const phoneticText = entry.phonetic || entry.phonetics?.find((p) => p.text)?.text || '';
+        const audioUrl = entry.phonetics?.find((p) => p.audio)?.audio || '';
+        const isVerb = (entry.meanings || []).some((m) => m.partOfSpeech === 'verb');
+        const meaningsHtml = (entry.meanings || []).map((meaning) => {
+            const posClass = String(meaning.partOfSpeech || '').replace(/[^a-zA-Z]/g, '') || 'etc';
+            const defs = (meaning.definitions || []).slice(0, 3).map((d) => `
+                <li>${escapeHtml(d.definition)}${d.example ? `<br><span class="vd-external-example">"${escapeHtml(d.example)}"</span>` : ''}</li>
+            `).join('');
+            return `
+                <div class="vd-external-meaning">
+                    <span class="vd-pos-badge vd-pos-${posClass}">${escapeHtml(meaning.partOfSpeech || '')}</span>
+                    <ul>${defs}</ul>
+                </div>
+            `;
+        }).join('');
+        enterExternalMode();
+        externalPanel.innerHTML = `
+            <button type="button" class="vd-external-back" data-external-back>← 16종 동사 변형 모드로 돌아가기</button>
+            <div class="vd-external-head">
+                <strong class="vd-external-word">${escapeHtml(word)}</strong>
+                ${phoneticText ? `<span class="vd-external-phonetic">${escapeHtml(phoneticText)}</span>` : ''}
+                <button type="button" class="vd-external-speak-btn" data-external-speak data-external-audio="${escapeHtml(audioUrl)}" data-external-word="${escapeHtml(word)}">🔊 원어민 발음 듣기</button>
+            </div>
+            ${isVerb ? `<button type="button" class="vd-external-conjugate-btn" data-external-conjugate="${escapeHtml(word)}">⚡ 이 동사로 16가지 변형 바로 해보기</button>` : ''}
+            <div class="vd-external-body">${meaningsHtml || '<p>뜻풀이 정보를 찾을 수 없습니다.</p>'}</div>
+        `;
+    }
+
+    function activateExternalVerb(word) {
+        selectedEntry = buildExternalEntry(word);
+        currentVerbLabel.textContent = `${selectedEntry.b} — 외부 사전에서 가져온 동사`;
+        exitExternalMode();
+        render();
+    }
+
+    async function runExternalSearch(rawQuery) {
+        const query = (rawQuery || '').trim();
+        if (!query) return;
+        if (!/[a-zA-Z]/.test(query)) {
+            renderExternalMessage('영어 단어를 입력해 주세요. (예: contemplate, hesitate)', false);
+            return;
+        }
+        const word = query.toLowerCase();
+        renderExternalMessage('외부 사전에서 단어 정보를 불러오는 중...', false);
+        try {
+            const response = await fetch(`${DICTIONARY_API_BASE}${encodeURIComponent(word)}`);
+            if (!response.ok) throw new Error('not found');
+            const data = await response.json();
+            renderExternalResult(word, data[0]);
+        } catch {
+            renderExternalMessage('사전에서 해당 단어를 찾지 못했습니다. 영어 철자를 다시 확인해 주세요.', true);
+        }
+    }
+
+    externalPanel.addEventListener('click', (event) => {
+        if (event.target.closest('[data-external-back]')) { exitExternalMode(); return; }
+        const conjugateBtn = event.target.closest('[data-external-conjugate]');
+        if (conjugateBtn) { activateExternalVerb(conjugateBtn.dataset.externalConjugate); return; }
+        const speakBtn = event.target.closest('[data-external-speak]');
+        if (!speakBtn) return;
+        const audioUrl = speakBtn.dataset.externalAudio || '';
+        const word = speakBtn.dataset.externalWord || '';
+        if (audioUrl) {
+            const audio = new Audio(audioUrl.startsWith('http') ? audioUrl : `https:${audioUrl}`);
+            audio.play().catch(() => speak(word, 0.95));
+        } else {
+            speak(word, 0.95);
+        }
+    });
+
+    searchInput.addEventListener('input', () => {
+        const q = searchInput.value;
+        if (!q.trim()) { searchResults.hidden = true; return; }
+        renderSearchResults(q);
+    });
+    searchInput.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        runExternalSearch(searchInput.value);
+    });
+    searchResults.addEventListener('click', (event) => {
+        const item = event.target.closest('.vd-result-item');
+        if (item) { selectVerb(item.dataset.verb); return; }
+        const externalTrigger = event.target.closest('.vd-external-trigger');
+        if (externalTrigger) runExternalSearch(externalTrigger.dataset.externalQuery);
+    });
+    chipRow.addEventListener('click', (event) => {
+        const chip = event.target.closest('.vd-chip');
+        if (chip) selectVerb(chip.dataset.verb);
+    });
+    grid.addEventListener('click', (event) => {
+        const btn = event.target.closest('.vd-pattern-btn');
+        if (btn) selectPattern(Number(btn.dataset.pattern));
+    });
+    viewToggle.addEventListener('click', () => {
+        listMode = !listMode;
+        viewToggle.textContent = listMode ? '🔲 버튼 집중 모드로 보기' : '📋 16가지 한눈에 펼치기';
+        grid.hidden = listMode;
+        render();
+    });
+    blindToggle.addEventListener('change', () => {
+        blindMode = blindToggle.checked;
+        render();
+    });
+
+    currentVerbLabel.textContent = `${selectedEntry.b} — ${selectedEntry.k.split('·')[0]}`;
+    grid.querySelector(`[data-pattern="${selectedPatternId}"]`)?.classList.add('vd-pattern-active');
+    render();
+}

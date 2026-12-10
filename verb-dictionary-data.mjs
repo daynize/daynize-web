@@ -1,0 +1,632 @@
+// 동사활용사전 데이터 + 활용 엔진.
+// 기존 index.html의 rootVerbForms/rootVerbMeanings(23개)은 그대로 두고, 이 파일은
+// 완전히 별도의 보조 매핑 테이블로 200개 동사 + 핵심 구동사 7개를 추가 제공한다.
+
+// ---------- 한글 활용 엔진 (유니코드 자모 분해/합성) ----------
+const CHO_COUNT = 19, JUNG_COUNT = 21, JONG_COUNT = 28;
+const JUNG = ['ㅏ', 'ㅐ', 'ㅑ', 'ㅒ', 'ㅓ', 'ㅔ', 'ㅕ', 'ㅖ', 'ㅗ', 'ㅘ', 'ㅙ', 'ㅚ', 'ㅛ', 'ㅜ', 'ㅝ', 'ㅞ', 'ㅟ', 'ㅠ', 'ㅡ', 'ㅢ', 'ㅣ'];
+const JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+const HO = 'ㅎ'.codePointAt(0) - 'ㄱ'.codePointAt(0); // 초성 인덱스 계산용 아님, 아래서 직접 인덱스 사용
+const CHO_HIEUT = 18; // 초성 'ㅎ'은 19개 초성 중 마지막(인덱스 18)
+
+function decompose(ch) {
+    const code = ch.codePointAt(0) - 0xac00;
+    if (code < 0 || code > 11171) return null;
+    const jong = code % JONG_COUNT;
+    const jung = ((code - jong) / JONG_COUNT) % JUNG_COUNT;
+    const cho = ((code - jong) / JONG_COUNT - jung) / JUNG_COUNT;
+    return { cho, jung, jong };
+}
+function compose(cho, jungCh, jongCh) {
+    const jung = JUNG.indexOf(jungCh);
+    const jong = JONG.indexOf(jongCh);
+    return String.fromCodePoint(0xac00 + (cho * JUNG_COUNT + jung) * JONG_COUNT + jong);
+}
+
+// ㄷ 불규칙(듣다·깨닫다 등 폐쇄 목록)만 예외로 둔다. 그 외에는 모두 규칙 활용으로 처리한다.
+const DIEUT_IRREGULAR_STEMS = new Set(['듣', '깨닫']);
+function isDieutIrregular(stem) {
+    const last = stem.slice(-1);
+    if (!DIEUT_IRREGULAR_STEMS.has(stem) && !DIEUT_IRREGULAR_STEMS.has(last)) return false;
+    const d = decompose(last);
+    return !!d && JONG[d.jong] === 'ㄷ';
+}
+function dieutFix(stem) {
+    if (!isDieutIrregular(stem)) return stem;
+    const last = stem.slice(-1);
+    const d = decompose(last);
+    return stem.slice(0, -1) + compose(d.cho, JUNG[d.jung], 'ㄹ');
+}
+
+// 아/어 계열 축약이 일어나는 모음만 명시. 그 외(ㅐ,ㅔ,ㅘ 등)는 안전하게 새 음절로 붙인다.
+const CONTRACT_MAP = { 'ㅏ': 'ㅏ', 'ㅓ': 'ㅓ', 'ㅗ': 'ㅘ', 'ㅜ': 'ㅝ', 'ㅣ': 'ㅕ', 'ㅡ': 'ㅓ', 'ㅕ': 'ㅕ' };
+
+/** 어간에 -아/어를 붙인 현재형(연결형)을 돌려준다. '하다' 어미는 '해'로 특수 처리한다. */
+export function infinitiveForm(rawStem) {
+    const stem = dieutFix(rawStem);
+    const chars = [...stem];
+    const last = chars[chars.length - 1];
+    const d = decompose(last);
+    if (!d) return stem + '어';
+    const jungCh = JUNG[d.jung];
+    if (d.jong !== 0) {
+        const suffix = (jungCh === 'ㅏ' || jungCh === 'ㅗ') ? '아' : '어';
+        return stem + suffix;
+    }
+    if (d.cho === CHO_HIEUT && jungCh === 'ㅏ') {
+        chars[chars.length - 1] = compose(d.cho, 'ㅐ', '');
+        return chars.join('');
+    }
+    const target = CONTRACT_MAP[jungCh];
+    if (!target) {
+        const suffix = (jungCh === 'ㅏ' || jungCh === 'ㅗ') ? '아' : '어';
+        return stem + suffix;
+    }
+    chars[chars.length - 1] = compose(d.cho, target, '');
+    return chars.join('');
+}
+
+/** 과거형(-았/었)을 붙인다. 현재형(연결형)의 마지막 음절에 받침 ㅆ을 더해 만든다. */
+export function pastStem(rawStem) {
+    const inf = infinitiveForm(rawStem);
+    const chars = [...inf];
+    const last = chars[chars.length - 1];
+    const d = decompose(last);
+    if (!d) return inf + '어';
+    chars[chars.length - 1] = compose(d.cho, JUNG[d.jung], 'ㅆ');
+    return chars.join('');
+}
+
+/** -(으)ㄹ/을 계열 어미. ㄹ 받침은 그대로 두고, 받침 없음은 ㄹ을 더하고, 그 외 받침은 '을'을 붙인다.
+ *  ㄷ 불규칙으로 바뀐 ㄹ(듣다→들-)은 원래 받침이 ㄷ이었으므로 '을'을 그대로 붙인다(들을 거야, O / 들 거야, X). */
+export function withRieulOrEul(rawStem, consonantSuffix, vowelSuffix) {
+    const irregular = isDieutIrregular(rawStem);
+    const stem = dieutFix(rawStem);
+    const chars = [...stem];
+    const last = chars[chars.length - 1];
+    const d = decompose(last);
+    if (!d) return stem + consonantSuffix;
+    if (d.jong === 0) {
+        chars[chars.length - 1] = compose(d.cho, JUNG[d.jung], 'ㄹ');
+        return chars.join('') + vowelSuffix;
+    }
+    if (JONG[d.jong] === 'ㄹ' && !irregular) return stem + vowelSuffix;
+    return stem + consonantSuffix;
+}
+
+/** -는(관형형). ㄹ 받침은 떨어진다. ㄷ 불규칙은 -는 앞에서는 바뀌지 않으므로(듣는, O) dieutFix를 적용하지 않는다. */
+export function neunForm(rawStem) {
+    const stem = rawStem;
+    const chars = [...stem];
+    const last = chars[chars.length - 1];
+    const d = decompose(last);
+    if (!d) return stem + '는';
+    if (JONG[d.jong] === 'ㄹ') {
+        chars[chars.length - 1] = compose(d.cho, JUNG[d.jung], '');
+        return chars.join('') + '는';
+    }
+    return stem + '는';
+}
+
+/** -ㄴ/은(과거 관형형, 경험 표현에 사용). ㄹ 받침은 ㄴ으로 바뀐다.
+ *  ㄷ 불규칙으로 바뀐 ㄹ(듣다→들-)은 원래 받침이 ㄷ이었으므로 '은'을 그대로 붙인다(들은 적 있어, O / 든 적 있어, X). */
+export function nEunForm(rawStem) {
+    const irregular = isDieutIrregular(rawStem);
+    const stem = dieutFix(rawStem);
+    const chars = [...stem];
+    const last = chars[chars.length - 1];
+    const d = decompose(last);
+    if (!d) return stem + '은';
+    if (d.jong === 0 || (JONG[d.jong] === 'ㄹ' && !irregular)) {
+        chars[chars.length - 1] = compose(d.cho, JUNG[d.jung], 'ㄴ');
+        return chars.join('');
+    }
+    return stem + '은';
+}
+
+export function koStem(gloss) {
+    const primary = gloss.split('·')[0];
+    return primary.endsWith('다') ? primary.slice(0, -1) : primary;
+}
+
+// ---------- 16가지 한국어 말끝 패턴 ----------
+// forms = [base, 3인칭단수, 과거, 과거분사, -ing]
+export const PATTERN_GROUPS = [
+    { id: 1, title: '사실의 시간' },
+    { id: 2, title: '능력과 의무' },
+    { id: 3, title: '추측과 후회 (어른의 감정)' },
+    { id: 4, title: '습관과 입장 전환' },
+];
+
+export const PATTERNS = [
+    {
+        id: 1, group: 1, koLabel: '지금 ~하고 있어', grammarTag: '현재진행: is/are + V-ing',
+        ko: (stem) => `${stem}고 있어.`,
+        en: (f) => [{ t: 'engine', v: 'is' }, { t: 'verb', v: f[4] }],
+        liaison: '"is doing"처럼 is와 동사가 만나면 끝소리가 가볍게 이어져요(is arriving → "이즈러라이빙").',
+        nuance: '바로 지금, 눈앞에서 벌어지고 있는 일을 말할 때 씁니다.',
+    },
+    {
+        id: 2, group: 1, koLabel: '~했다', grammarTag: '단순과거: V-past',
+        ko: (stem) => `${pastStem(stem)}다.`,
+        en: (f) => [{ t: 'verb', v: f[2] }],
+        liaison: '규칙동사의 -ed는 앞소리가 무성음(k,p,s 등)이면 "트", 유성음이면 "드"처럼 약하게 들려요.',
+        nuance: '이미 끝난 과거의 한 사건을 담담하게 말할 때 씁니다.',
+    },
+    {
+        id: 3, group: 1, koLabel: '예전부터 ~해 왔어 / 해본 적 있어', grammarTag: '현재완료: has/have + V-pp',
+        ko: (stem) => `${nEunForm(stem)} 적 있어.`,
+        en: (f) => [{ t: 'engine', v: 'has' }, { t: 'verb', v: f[3] }],
+        liaison: '"has gotten"은 "해즈 가튼"이 아니라 has의 끝소리가 뒤로 붙어 "해즈가른"처럼 들려요.',
+        nuance: '과거부터 지금까지 쌓인 경험이나 상태를 말할 때 씁니다.',
+    },
+    {
+        id: 4, group: 1, koLabel: '~할 거야', grammarTag: '계획/의지: will / be going to + V',
+        ko: (stem) => `${withRieulOrEul(stem, '을 거야', ' 거야')}.`,
+        en: (f) => [{ t: 'engine', v: 'will' }, { t: 'verb', v: f[0] }],
+        liaison: '"will arrive"는 "윌 어라이브"를 빠르게 이어 "윌러라이브"처럼 발음해요.',
+        nuance: '앞으로 할 일이나 확실한 계획을 말할 때 씁니다.',
+    },
+    {
+        id: 5, group: 2, koLabel: '~할 수 있어', grammarTag: '능력/가능: can + V',
+        ko: (stem) => `${withRieulOrEul(stem, '을 수 있어', ' 수 있어')}.`,
+        en: (f) => [{ t: 'engine', v: 'can' }, { t: 'verb', v: f[0] }],
+        liaison: '평서문의 can은 짧게 "큰/컨"처럼 줄어서 뒤 동사와 거의 붙어 들려요(can get → "큰겟").',
+        nuance: '지금 가진 능력이나 가능성을 말할 때 씁니다.',
+    },
+    {
+        id: 6, group: 2, koLabel: '~해야만 해', grammarTag: '의무/필요: has/have to + V',
+        ko: (stem) => `${infinitiveForm(stem)}야만 해.`,
+        en: (f) => [{ t: 'engine', v: 'has to' }, { t: 'verb', v: f[0] }],
+        liaison: '"has to"는 "해즈 투"가 아니라 s와 t가 뭉쳐 "해스터"처럼 들려요.',
+        nuance: '선택의 여지 없이 반드시 해야 하는 일을 말할 때 씁니다.',
+    },
+    {
+        id: 7, group: 2, koLabel: '~할 필요 없어', grammarTag: '불필요: don\'t/doesn\'t have to + V',
+        ko: (stem) => `${withRieulOrEul(stem, '을 필요 없어', ' 필요 없어')}.`,
+        en: (f) => [{ t: 'engine', v: "doesn't have to" }, { t: 'verb', v: f[0] }],
+        liaison: '"doesn\'t have to"는 h가 약해지며 "더즌 해프터"처럼 to와 뭉쳐 들려요.',
+        nuance: '꼭 하지 않아도 괜찮다는 뜻을 전할 때 씁니다.',
+    },
+    {
+        id: 8, group: 2, koLabel: '~하는 게 낫겠어', grammarTag: '충고: had better + V',
+        ko: (stem) => `${neunForm(stem)} 게 낫겠어.`,
+        en: (f) => [{ t: 'engine', v: 'had better' }, { t: 'verb', v: f[0] }],
+        liaison: '"had better"는 "해드 베터"가 아니라 가운데 t가 부드러운 r 소리로 바뀌어 "해드베러"처럼 들려요.',
+        nuance: '상대를 위한 조언이나 경고성 권유를 할 때 씁니다.',
+    },
+    {
+        id: 9, group: 3, koLabel: '~할지도 몰라 [50%]', grammarTag: '현재/미래 추측: may/might + V',
+        ko: (stem) => `${withRieulOrEul(stem, '을지도 몰라', '지도 몰라')}.`,
+        en: (f) => [{ t: 'engine', v: 'might' }, { t: 'verb', v: f[0] }],
+        liaison: '"might get"는 t가 약해지며 "마이겟"처럼 거의 안 들리게 이어져요.',
+        nuance: '절반 정도의 확신으로 미래를 추측할 때 씁니다.',
+    },
+    {
+        id: 10, group: 3, koLabel: '~했을지도 몰라 [30~50%]', grammarTag: '과거 추측: may/might have + V-pp',
+        ko: (stem) => `${pastStem(stem)}을지도 몰라.`,
+        en: (f) => [{ t: 'engine', v: 'might have' }, { t: 'verb', v: f[3] }],
+        liaison: '"might have"는 "마이트 해브"가 아니라 "마이러브"처럼 가볍게 줄어들어요.',
+        nuance: '과거에 그랬을 수도 있다고 조심스레 추측할 때 씁니다.',
+    },
+    {
+        id: 11, group: 3, koLabel: '~했어야 했는데! (할걸)', grammarTag: '후회: should have + V-pp',
+        ko: (stem) => `${pastStem(stem)}어야 했는데.`,
+        en: (f) => [{ t: 'engine', v: 'should have' }, { t: 'verb', v: f[3] }],
+        liaison: '원어민은 "슈드 해브"가 아니라 "슈더브(슈다)"처럼 should have를 한 단어처럼 이어 말해요.',
+        nuance: '하지 않은 일을 아쉬워하며 후회할 때 씁니다.',
+    },
+    {
+        id: 12, group: 3, koLabel: '~할 수도 있었는데', grammarTag: '과거 여지: could have + V-pp',
+        ko: (stem) => `${withRieulOrEul(stem, '을 수도 있었는데', ' 수도 있었는데')}.`,
+        en: (f) => [{ t: 'engine', v: 'could have' }, { t: 'verb', v: f[3] }],
+        liaison: '"could have"는 "쿠드 해브"보다 "쿠더브"처럼 짧고 가볍게 들려요.',
+        nuance: '그럴 수도 있었지만 결국 하지 않은 가능성을 말할 때 씁니다.',
+    },
+    {
+        id: 13, group: 3, koLabel: '~했음에 틀림없어 [95%]', grammarTag: '강한 확신: must have + V-pp',
+        ko: (stem) => `${pastStem(stem)}음에 틀림없어.`,
+        en: (f) => [{ t: 'engine', v: 'must have' }, { t: 'verb', v: f[3] }],
+        liaison: '"must have"는 t가 거의 사라지며 "머스터브"처럼 이어져요.',
+        nuance: '거의 확신에 가까운 강한 추측을 말할 때 씁니다.',
+    },
+    {
+        id: 14, group: 3, koLabel: '~했을 리가 없어 [0%]', grammarTag: '단호한 부정: can\'t have + V-pp',
+        ko: (stem) => `${pastStem(stem)}을 리가 없어.`,
+        en: (f) => [{ t: 'engine', v: "can't have" }, { t: 'verb', v: f[3] }],
+        liaison: '"can\'t have"는 t를 분명히 끊어 발음해야 can have와 구별돼요.',
+        nuance: '그럴 리가 없다고 딱 잘라 부정할 때 씁니다.',
+    },
+    {
+        id: 15, group: 4, koLabel: '예전엔 ~하곤 했어', grammarTag: '과거 습관: used to + V',
+        ko: (stem) => `${stem}곤 했어.`,
+        en: (f) => [{ t: 'engine', v: 'used to' }, { t: 'verb', v: f[0] }],
+        liaison: '"used to"는 d가 거의 사라지고 to와 뭉쳐 "유스터"처럼 들려요.',
+        nuance: '지금은 아니지만 예전엔 그랬던 습관을 떠올릴 때 씁니다.',
+    },
+    {
+        id: 16, group: 4, koLabel: '~하게 되다 / ~당하다', grammarTag: '수동 전환: got/was + V-pp',
+        ko: (stem) => `${stem}게 됐어.`,
+        en: (f) => [{ t: 'engine', v: 'got' }, { t: 'verb', v: f[3] }],
+        liaison: '"got done"처럼 got 뒤 동사가 가볍게 이어지고, got 자체는 짧고 강하게 끝나요.',
+        nuance: '내 의지와 상관없이 그런 상태가 되었음을 말할 때 씁니다.',
+    },
+];
+
+// ---------- 무료 체험 5개 ----------
+export const FREE_VERBS = new Set(['get', 'make', 'take', 'arrive', 'make it']);
+
+// ---------- 200개 핵심 동사 ----------
+// b: 기본형, f: [기본형,3인칭단수,과거,과거분사,-ing], k: 한국어 뜻, c: 예문 완성구(He [VERB] c.)
+export const VERB_ENTRIES = [
+    { b: 'get', f: ['get', 'gets', 'got', 'gotten', 'getting'], k: '얻다·받다·상태가 되다', c: 'a promotion' },
+    { b: 'make', f: ['make', 'makes', 'made', 'made', 'making'], k: '만들다·하게 하다', c: 'a plan' },
+    { b: 'take', f: ['take', 'takes', 'took', 'taken', 'taking'], k: '가져가다·받아들이다·시간이 걸리다', c: 'a short break' },
+    { b: 'arrive', f: ['arrive', 'arrives', 'arrived', 'arrived', 'arriving'], k: '도착하다', c: 'on time' },
+    { b: 'care', f: ['care', 'cares', 'cared', 'cared', 'caring'], k: '신경쓰다·돌보다', c: 'about his health' },
+    { b: 'bring', f: ['bring', 'brings', 'brought', 'brought', 'bringing'], k: '가져오다·데려오다', c: 'his laptop' },
+    { b: 'catch', f: ['catch', 'catches', 'caught', 'caught', 'catching'], k: '붙잡다·알아듣다', c: 'the last train' },
+    { b: 'check', f: ['check', 'checks', 'checked', 'checked', 'checking'], k: '확인하다·점검하다', c: 'his email' },
+    { b: 'clear', f: ['clear', 'clears', 'cleared', 'cleared', 'clearing'], k: '치우다·분명해지다', c: 'the table' },
+    { b: 'come', f: ['come', 'comes', 'came', 'come', 'coming'], k: '오다', c: 'home early' },
+    { b: 'give', f: ['give', 'gives', 'gave', 'given', 'giving'], k: '주다·건네다', c: 'him a hand' },
+    { b: 'keep', f: ['keep', 'keeps', 'kept', 'kept', 'keeping'], k: '계속 유지하다·간직하다', c: 'his promise' },
+    { b: 'hold', f: ['hold', 'holds', 'held', 'held', 'holding'], k: '쥐다·잡고 있다·유지하다', c: 'the door open' },
+    { b: 'put', f: ['put', 'puts', 'put', 'put', 'putting'], k: '놓다·두다', c: 'the keys on the table' },
+    { b: 'run', f: ['run', 'runs', 'ran', 'run', 'running'], k: '달리다·운영하다', c: 'a small business' },
+    { b: 'set', f: ['set', 'sets', 'set', 'set', 'setting'], k: '설정하다·정해두다', c: 'a new goal' },
+    { b: 'stand', f: ['stand', 'stands', 'stood', 'stood', 'standing'], k: '서다·입장을 지키다', c: 'by his decision' },
+    { b: 'turn', f: ['turn', 'turns', 'turned', 'turned', 'turning'], k: '돌다·방향을 바꾸다', c: 'left at the corner' },
+    { b: 'look', f: ['look', 'looks', 'looked', 'looked', 'looking'], k: '보다·~하게 보이다', c: 'tired these days' },
+    { b: 'feel', f: ['feel', 'feels', 'felt', 'felt', 'feeling'], k: '느끼다', c: 'nervous about the test' },
+    { b: 'pass', f: ['pass', 'passes', 'passed', 'passed', 'passing'], k: '지나가다·건네주다·통과하다', c: 'the exam' },
+    { b: 'drop', f: ['drop', 'drops', 'dropped', 'dropped', 'dropping'], k: '떨어뜨리다·그만두다', c: 'the subject' },
+    { b: 'go', f: ['go', 'goes', 'went', 'gone', 'going'], k: '가다', c: 'to the gym' },
+    { b: 'pick', f: ['pick', 'picks', 'picked', 'picked', 'picking'], k: '집다·고르다', c: 'a good restaurant' },
+    { b: 'be', f: ['be', 'is', 'was', 'been', 'being'], k: '~이다·있다', c: 'very busy' },
+    { b: 'have', f: ['have', 'has', 'had', 'had', 'having'], k: '가지다·경험하다', c: 'a good reason' },
+    { b: 'do', f: ['do', 'does', 'did', 'done', 'doing'], k: '하다', c: 'his best' },
+    { b: 'say', f: ['say', 'says', 'said', 'said', 'saying'], k: '말하다', c: 'sorry' },
+    { b: 'see', f: ['see', 'sees', 'saw', 'seen', 'seeing'], k: '보다·이해하다', c: 'the difference' },
+    { b: 'know', f: ['know', 'knows', 'knew', 'known', 'knowing'], k: '알다', c: 'the answer' },
+    { b: 'think', f: ['think', 'thinks', 'thought', 'thought', 'thinking'], k: '생각하다', c: 'about it carefully' },
+    { b: 'want', f: ['want', 'wants', 'wanted', 'wanted', 'wanting'], k: '원하다', c: 'a change' },
+    { b: 'use', f: ['use', 'uses', 'used', 'used', 'using'], k: '사용하다', c: 'a new method' },
+    { b: 'find', f: ['find', 'finds', 'found', 'found', 'finding'], k: '찾다·알게 되다', c: 'a solution' },
+    { b: 'tell', f: ['tell', 'tells', 'told', 'told', 'telling'], k: '말해주다·알려주다', c: 'the truth' },
+    { b: 'ask', f: ['ask', 'asks', 'asked', 'asked', 'asking'], k: '물어보다·부탁하다', c: 'a favor' },
+    { b: 'work', f: ['work', 'works', 'worked', 'worked', 'working'], k: '일하다·작동하다', c: 'late tonight' },
+    { b: 'seem', f: ['seem', 'seems', 'seemed', 'seemed', 'seeming'], k: '~처럼 보이다', c: 'confident' },
+    { b: 'leave', f: ['leave', 'leaves', 'left', 'left', 'leaving'], k: '떠나다·남겨두다', c: 'the office early' },
+    { b: 'call', f: ['call', 'calls', 'called', 'called', 'calling'], k: '전화하다·부르다', c: 'his mother' },
+    { b: 'try', f: ['try', 'tries', 'tried', 'tried', 'trying'], k: '시도하다·애쓰다', c: 'a new approach' },
+    { b: 'need', f: ['need', 'needs', 'needed', 'needed', 'needing'], k: '필요하다', c: 'more time' },
+    { b: 'become', f: ['become', 'becomes', 'became', 'become', 'becoming'], k: '~이 되다', c: 'a better listener' },
+    { b: 'show', f: ['show', 'shows', 'showed', 'shown', 'showing'], k: '보여주다', c: 'real improvement' },
+    { b: 'hear', f: ['hear', 'hears', 'heard', 'heard', 'hearing'], k: '듣다', c: 'the good news' },
+    { b: 'play', f: ['play', 'plays', 'played', 'played', 'playing'], k: '놀다·연기하다·연주하다', c: 'an important role' },
+    { b: 'move', f: ['move', 'moves', 'moved', 'moved', 'moving'], k: '움직이다·이사하다', c: 'to a new city' },
+    { b: 'live', f: ['live', 'lives', 'lived', 'lived', 'living'], k: '살다', c: 'a simple life' },
+    { b: 'believe', f: ['believe', 'believes', 'believed', 'believed', 'believing'], k: '믿다', c: 'in himself' },
+    { b: 'happen', f: ['happen', 'happens', 'happened', 'happened', 'happening'], k: '일어나다·발생하다', c: 'for a reason' },
+    { b: 'write', f: ['write', 'writes', 'wrote', 'written', 'writing'], k: '쓰다', c: 'a short note' },
+    { b: 'provide', f: ['provide', 'provides', 'provided', 'provided', 'providing'], k: '제공하다', c: 'useful feedback' },
+    { b: 'sit', f: ['sit', 'sits', 'sat', 'sat', 'sitting'], k: '앉다', c: 'near the window' },
+    { b: 'lose', f: ['lose', 'loses', 'lost', 'lost', 'losing'], k: '잃다·지다', c: 'his temper' },
+    { b: 'pay', f: ['pay', 'pays', 'paid', 'paid', 'paying'], k: '지불하다', c: 'the bill' },
+    { b: 'meet', f: ['meet', 'meets', 'met', 'met', 'meeting'], k: '만나다', c: 'the deadline' },
+    { b: 'include', f: ['include', 'includes', 'included', 'included', 'including'], k: '포함하다', c: 'more details' },
+    { b: 'continue', f: ['continue', 'continues', 'continued', 'continued', 'continuing'], k: '계속하다', c: 'the conversation' },
+    { b: 'learn', f: ['learn', 'learns', 'learned', 'learned', 'learning'], k: '배우다', c: 'from his mistakes' },
+    { b: 'change', f: ['change', 'changes', 'changed', 'changed', 'changing'], k: '바뀌다·바꾸다', c: 'his mind' },
+    { b: 'lead', f: ['lead', 'leads', 'led', 'led', 'leading'], k: '이끌다·앞서다', c: 'the project' },
+    { b: 'understand', f: ['understand', 'understands', 'understood', 'understood', 'understanding'], k: '이해하다', c: 'the situation' },
+    { b: 'watch', f: ['watch', 'watches', 'watched', 'watched', 'watching'], k: '지켜보다', c: 'the news' },
+    { b: 'follow', f: ['follow', 'follows', 'followed', 'followed', 'following'], k: '따르다·뒤따르다', c: 'the instructions' },
+    { b: 'stop', f: ['stop', 'stops', 'stopped', 'stopped', 'stopping'], k: '멈추다', c: 'making excuses' },
+    { b: 'create', f: ['create', 'creates', 'created', 'created', 'creating'], k: '만들어내다', c: 'a new habit' },
+    { b: 'speak', f: ['speak', 'speaks', 'spoke', 'spoken', 'speaking'], k: '말하다·이야기하다', c: 'his mind' },
+    { b: 'read', f: ['read', 'reads', 'read', 'read', 'reading'], k: '읽다', c: 'the contract' },
+    { b: 'allow', f: ['allow', 'allows', 'allowed', 'allowed', 'allowing'], k: '허락하다', c: 'more time' },
+    { b: 'add', f: ['add', 'adds', 'added', 'added', 'adding'], k: '더하다·추가하다', c: 'a comment' },
+    { b: 'spend', f: ['spend', 'spends', 'spent', 'spent', 'spending'], k: '시간을 쓰다·돈을 쓰다', c: 'too much time' },
+    { b: 'grow', f: ['grow', 'grows', 'grew', 'grown', 'growing'], k: '자라다·성장하다', c: 'more confident' },
+    { b: 'open', f: ['open', 'opens', 'opened', 'opened', 'opening'], k: '열다', c: 'a new store' },
+    { b: 'walk', f: ['walk', 'walks', 'walked', 'walked', 'walking'], k: '걸어가다', c: 'to work' },
+    { b: 'win', f: ['win', 'wins', 'won', 'won', 'winning'], k: '이기다', c: 'the argument' },
+    { b: 'offer', f: ['offer', 'offers', 'offered', 'offered', 'offering'], k: '제안하다·제공하다', c: 'a few suggestions' },
+    { b: 'remember', f: ['remember', 'remembers', 'remembered', 'remembered', 'remembering'], k: '기억하다', c: 'the password' },
+    { b: 'love', f: ['love', 'loves', 'loved', 'loved', 'loving'], k: '사랑하다', c: 'his new routine' },
+    { b: 'consider', f: ['consider', 'considers', 'considered', 'considered', 'considering'], k: '고려하다', c: 'other options' },
+    { b: 'appear', f: ['appear', 'appears', 'appeared', 'appeared', 'appearing'], k: '나타나다·~처럼 보이다', c: 'calm' },
+    { b: 'buy', f: ['buy', 'buys', 'bought', 'bought', 'buying'], k: '사다', c: 'a new phone' },
+    { b: 'wait', f: ['wait', 'waits', 'waited', 'waited', 'waiting'], k: '기다리다', c: 'for the results' },
+    { b: 'serve', f: ['serve', 'serves', 'served', 'served', 'serving'], k: '봉사하다·음식을 내다', c: 'the community' },
+    { b: 'die', f: ['die', 'dies', 'died', 'died', 'dying'], k: '죽다', c: 'of old age' },
+    { b: 'send', f: ['send', 'sends', 'sent', 'sent', 'sending'], k: '보내다', c: 'a quick message' },
+    { b: 'expect', f: ['expect', 'expects', 'expected', 'expected', 'expecting'], k: '예상하다·기대하다', c: 'a quick reply' },
+    { b: 'build', f: ['build', 'builds', 'built', 'built', 'building'], k: '짓다·세우다', c: 'a strong habit' },
+    { b: 'stay', f: ['stay', 'stays', 'stayed', 'stayed', 'staying'], k: '머물다', c: 'positive' },
+    { b: 'fall', f: ['fall', 'falls', 'fell', 'fallen', 'falling'], k: '떨어지다·넘어지다', c: 'behind schedule' },
+    { b: 'cut', f: ['cut', 'cuts', 'cut', 'cut', 'cutting'], k: '자르다', c: 'the budget' },
+    { b: 'reach', f: ['reach', 'reaches', 'reached', 'reached', 'reaching'], k: '도달하다·연락하다', c: 'a decision' },
+    { b: 'kill', f: ['kill', 'kills', 'killed', 'killed', 'killing'], k: '죽이다', c: 'the engine' },
+    { b: 'remain', f: ['remain', 'remains', 'remained', 'remained', 'remaining'], k: '그대로 남다', c: 'calm' },
+    { b: 'suggest', f: ['suggest', 'suggests', 'suggested', 'suggested', 'suggesting'], k: '제안하다', c: 'a better plan' },
+    { b: 'raise', f: ['raise', 'raises', 'raised', 'raised', 'raising'], k: '올리다·기르다', c: 'an important point' },
+    { b: 'sell', f: ['sell', 'sells', 'sold', 'sold', 'selling'], k: '팔다', c: 'the old car' },
+    { b: 'require', f: ['require', 'requires', 'required', 'required', 'requiring'], k: '필요로 하다', c: 'more practice' },
+    { b: 'report', f: ['report', 'reports', 'reported', 'reported', 'reporting'], k: '보고하다', c: 'the problem' },
+    { b: 'decide', f: ['decide', 'decides', 'decided', 'decided', 'deciding'], k: '결정하다', c: 'quickly' },
+    { b: 'pull', f: ['pull', 'pulls', 'pulled', 'pulled', 'pulling'], k: '끌다·당기다', c: 'the door open' },
+    { b: 'break', f: ['break', 'breaks', 'broke', 'broken', 'breaking'], k: '깨다·고장나다', c: 'the habit' },
+    { b: 'explain', f: ['explain', 'explains', 'explained', 'explained', 'explaining'], k: '설명하다', c: 'the process' },
+    { b: 'hope', f: ['hope', 'hopes', 'hoped', 'hoped', 'hoping'], k: '희망하다', c: 'for the best' },
+    { b: 'develop', f: ['develop', 'develops', 'developed', 'developed', 'developing'], k: '발전시키다·개발하다', c: 'a new skill' },
+    { b: 'carry', f: ['carry', 'carries', 'carried', 'carried', 'carrying'], k: '들고 가다·나르다', c: 'too much stress' },
+    { b: 'receive', f: ['receive', 'receives', 'received', 'received', 'receiving'], k: '받다', c: 'a warm welcome' },
+    { b: 'agree', f: ['agree', 'agrees', 'agreed', 'agreed', 'agreeing'], k: '동의하다', c: 'with the plan' },
+    { b: 'support', f: ['support', 'supports', 'supported', 'supported', 'supporting'], k: '지지하다·지원하다', c: 'the new policy' },
+    { b: 'hit', f: ['hit', 'hits', 'hit', 'hit', 'hitting'], k: '치다·때리다', c: 'the target' },
+    { b: 'produce', f: ['produce', 'produces', 'produced', 'produced', 'producing'], k: '생산하다', c: 'good results' },
+    { b: 'eat', f: ['eat', 'eats', 'ate', 'eaten', 'eating'], k: '먹다', c: 'a light lunch' },
+    { b: 'cover', f: ['cover', 'covers', 'covered', 'covered', 'covering'], k: '덮다·다루다', c: 'the basics' },
+    { b: 'draw', f: ['draw', 'draws', 'drew', 'drawn', 'drawing'], k: '그리다·끌어내다', c: 'a quick sketch' },
+    { b: 'choose', f: ['choose', 'chooses', 'chose', 'chosen', 'choosing'], k: '선택하다', c: 'the simple option' },
+    { b: 'cause', f: ['cause', 'causes', 'caused', 'caused', 'causing'], k: '원인이 되다·일으키다', c: 'some confusion' },
+    { b: 'point', f: ['point', 'points', 'pointed', 'pointed', 'pointing'], k: '가리키다·지적하다', c: 'to the chart' },
+    { b: 'listen', f: ['listen', 'listens', 'listened', 'listened', 'listening'], k: '귀 기울여 듣다', c: 'carefully' },
+    { b: 'realize', f: ['realize', 'realizes', 'realized', 'realized', 'realizing'], k: '깨닫다', c: 'the mistake' },
+    { b: 'place', f: ['place', 'places', 'placed', 'placed', 'placing'], k: '두다·배치하다', c: 'the order' },
+    { b: 'close', f: ['close', 'closes', 'closed', 'closed', 'closing'], k: '닫다', c: 'the deal' },
+    { b: 'teach', f: ['teach', 'teaches', 'taught', 'taught', 'teaching'], k: '가르치다', c: 'the class' },
+    { b: 'cry', f: ['cry', 'cries', 'cried', 'cried', 'crying'], k: '울다·소리치다', c: 'for help' },
+    { b: 'fight', f: ['fight', 'fights', 'fought', 'fought', 'fighting'], k: '싸우다', c: 'for his rights' },
+    { b: 'push', f: ['push', 'pushes', 'pushed', 'pushed', 'pushing'], k: '밀다', c: 'himself too hard' },
+    { b: 'reduce', f: ['reduce', 'reduces', 'reduced', 'reduced', 'reducing'], k: '줄이다', c: 'the risk' },
+    { b: 'remove', f: ['remove', 'removes', 'removed', 'removed', 'removing'], k: '제거하다', c: 'the old file' },
+    { b: 'visit', f: ['visit', 'visits', 'visited', 'visited', 'visiting'], k: '방문하다', c: 'his parents' },
+    { b: 'compare', f: ['compare', 'compares', 'compared', 'compared', 'comparing'], k: '비교하다', c: 'the two options' },
+    { b: 'join', f: ['join', 'joins', 'joined', 'joined', 'joining'], k: '함께하다·가입하다', c: 'the meeting' },
+    { b: 'start', f: ['start', 'starts', 'started', 'started', 'starting'], k: '시작하다', c: 'the engine' },
+    { b: 'deal', f: ['deal', 'deals', 'dealt', 'dealt', 'dealing'], k: '다루다·거래하다', c: 'with the issue' },
+    { b: 'discuss', f: ['discuss', 'discusses', 'discussed', 'discussed', 'discussing'], k: '논의하다', c: 'the budget' },
+    { b: 'plan', f: ['plan', 'plans', 'planned', 'planned', 'planning'], k: '계획하다', c: 'the trip' },
+    { b: 'design', f: ['design', 'designs', 'designed', 'designed', 'designing'], k: '설계하다·디자인하다', c: 'a new logo' },
+    { b: 'present', f: ['present', 'presents', 'presented', 'presented', 'presenting'], k: '제시하다·발표하다', c: 'the final report' },
+    { b: 'improve', f: ['improve', 'improves', 'improved', 'improved', 'improving'], k: '개선하다·나아지다', c: 'his English' },
+    { b: 'fail', f: ['fail', 'fails', 'failed', 'failed', 'failing'], k: '실패하다', c: 'the first attempt' },
+    { b: 'admit', f: ['admit', 'admits', 'admitted', 'admitted', 'admitting'], k: '인정하다', c: 'his mistake' },
+    { b: 'note', f: ['note', 'notes', 'noted', 'noted', 'noting'], k: '주목하다·적어두다', c: 'the change' },
+    { b: 'treat', f: ['treat', 'treats', 'treated', 'treated', 'treating'], k: '대하다·치료하다', c: 'everyone fairly' },
+    { b: 'record', f: ['record', 'records', 'recorded', 'recorded', 'recording'], k: '기록하다·녹음하다', c: 'the meeting' },
+    { b: 'repeat', f: ['repeat', 'repeats', 'repeated', 'repeated', 'repeating'], k: '반복하다', c: 'the instructions' },
+    { b: 'enter', f: ['enter', 'enters', 'entered', 'entered', 'entering'], k: '들어가다·입력하다', c: 'the room quietly' },
+    { b: 'settle', f: ['settle', 'settles', 'settled', 'settled', 'settling'], k: '해결하다·정착하다', c: 'the dispute' },
+    { b: 'invite', f: ['invite', 'invites', 'invited', 'invited', 'inviting'], k: '초대하다', c: 'a few friends' },
+    { b: 'worry', f: ['worry', 'worries', 'worried', 'worried', 'worrying'], k: '걱정하다', c: 'about the future' },
+    { b: 'imagine', f: ['imagine', 'imagines', 'imagined', 'imagined', 'imagining'], k: '상상하다', c: 'a better outcome' },
+    { b: 'manage', f: ['manage', 'manages', 'managed', 'managed', 'managing'], k: '관리하다·해내다', c: 'the whole team' },
+    { b: 'apply', f: ['apply', 'applies', 'applied', 'applied', 'applying'], k: '신청하다·적용하다', c: 'for the position' },
+    { b: 'succeed', f: ['succeed', 'succeeds', 'succeeded', 'succeeded', 'succeeding'], k: '성공하다', c: 'in the end' },
+    { b: 'arrange', f: ['arrange', 'arranges', 'arranged', 'arranged', 'arranging'], k: '정리하다·준비하다', c: 'a meeting' },
+    { b: 'exist', f: ['exist', 'exists', 'existed', 'existed', 'existing'], k: '존재하다', c: 'for a good reason' },
+    { b: 'describe', f: ['describe', 'describes', 'described', 'described', 'describing'], k: '묘사하다·설명하다', c: 'the scene' },
+    { b: 'determine', f: ['determine', 'determines', 'determined', 'determined', 'determining'], k: '결정하다·알아내다', c: 'the cause' },
+    { b: 'identify', f: ['identify', 'identifies', 'identified', 'identified', 'identifying'], k: '확인하다·알아보다', c: 'the problem' },
+    { b: 'recognize', f: ['recognize', 'recognizes', 'recognized', 'recognized', 'recognizing'], k: '알아보다·인정하다', c: 'his effort' },
+    { b: 'achieve', f: ['achieve', 'achieves', 'achieved', 'achieved', 'achieving'], k: '이루다·달성하다', c: 'his goal' },
+    { b: 'affect', f: ['affect', 'affects', 'affected', 'affected', 'affecting'], k: '영향을 주다', c: 'his mood' },
+    { b: 'avoid', f: ['avoid', 'avoids', 'avoided', 'avoided', 'avoiding'], k: '피하다', c: 'eye contact' },
+    { b: 'encourage', f: ['encourage', 'encourages', 'encouraged', 'encouraged', 'encouraging'], k: '격려하다·부추기다', c: 'young learners' },
+    { b: 'establish', f: ['establish', 'establishes', 'established', 'established', 'establishing'], k: '세우다·설립하다', c: 'a new routine' },
+    { b: 'examine', f: ['examine', 'examines', 'examined', 'examined', 'examining'], k: '검토하다·진찰하다', c: 'the evidence' },
+    { b: 'introduce', f: ['introduce', 'introduces', 'introduced', 'introduced', 'introducing'], k: '소개하다·도입하다', c: 'himself first' },
+    { b: 'involve', f: ['involve', 'involves', 'involved', 'involved', 'involving'], k: '포함하다·관련되다', c: 'the whole family' },
+    { b: 'perform', f: ['perform', 'performs', 'performed', 'performed', 'performing'], k: '수행하다·공연하다', c: 'the task well' },
+    { b: 'promote', f: ['promote', 'promotes', 'promoted', 'promoted', 'promoting'], k: '홍보하다·승진시키다', c: 'the new product' },
+    { b: 'publish', f: ['publish', 'publishes', 'published', 'published', 'publishing'], k: '출판하다·발표하다', c: 'the results' },
+    { b: 'refer', f: ['refer', 'refers', 'referred', 'referred', 'referring'], k: '언급하다·참조하다', c: 'to the manual' },
+    { b: 'reflect', f: ['reflect', 'reflects', 'reflected', 'reflected', 'reflecting'], k: '반영하다·비추다', c: 'on the past year' },
+    { b: 'represent', f: ['represent', 'represents', 'represented', 'represented', 'representing'], k: '대표하다·나타내다', c: 'the company' },
+    { b: 'select', f: ['select', 'selects', 'selected', 'selected', 'selecting'], k: '선정하다', c: 'the right word' },
+    { b: 'separate', f: ['separate', 'separates', 'separated', 'separated', 'separating'], k: '분리하다', c: 'fact from opinion' },
+    { b: 'translate', f: ['translate', 'translates', 'translated', 'translated', 'translating'], k: '번역하다', c: 'the sentence' },
+    { b: 'update', f: ['update', 'updates', 'updated', 'updated', 'updating'], k: '갱신하다', c: 'the schedule' },
+    { b: 'warn', f: ['warn', 'warns', 'warned', 'warned', 'warning'], k: '경고하다', c: 'him in advance' },
+    { b: 'protect', f: ['protect', 'protects', 'protected', 'protected', 'protecting'], k: '보호하다', c: 'his privacy' },
+    { b: 'prevent', f: ['prevent', 'prevents', 'prevented', 'prevented', 'preventing'], k: '막다·예방하다', c: 'the problem' },
+    { b: 'promise', f: ['promise', 'promises', 'promised', 'promised', 'promising'], k: '약속하다', c: 'to call back' },
+    { b: 'reveal', f: ['reveal', 'reveals', 'revealed', 'revealed', 'revealing'], k: '드러내다', c: 'the surprise' },
+    { b: 'reject', f: ['reject', 'rejects', 'rejected', 'rejected', 'rejecting'], k: '거절하다', c: 'the first offer' },
+    { b: 'recover', f: ['recover', 'recovers', 'recovered', 'recovered', 'recovering'], k: '회복하다', c: 'quickly' },
+    { b: 'refuse', f: ['refuse', 'refuses', 'refused', 'refused', 'refusing'], k: '거절하다', c: 'the request' },
+    { b: 'resolve', f: ['resolve', 'resolves', 'resolved', 'resolved', 'resolving'], k: '해결하다', c: 'the conflict' },
+    { b: 'restore', f: ['restore', 'restores', 'restored', 'restored', 'restoring'], k: '복구하다', c: 'the old photo' },
+    { b: 'review', f: ['review', 'reviews', 'reviewed', 'reviewed', 'reviewing'], k: '검토하다·복습하다', c: 'the contract' },
+    { b: 'satisfy', f: ['satisfy', 'satisfies', 'satisfied', 'satisfied', 'satisfying'], k: '만족시키다', c: 'the customer' },
+    { b: 'forget', f: ['forget', 'forgets', 'forgot', 'forgotten', 'forgetting'], k: '잊다', c: 'the password' },
+    { b: 'forgive', f: ['forgive', 'forgives', 'forgave', 'forgiven', 'forgiving'], k: '용서하다', c: 'the mistake' },
+    { b: 'begin', f: ['begin', 'begins', 'began', 'begun', 'beginning'], k: '시작하다', c: 'a new chapter' },
+    { b: 'drive', f: ['drive', 'drives', 'drove', 'driven', 'driving'], k: '운전하다·몰다', c: 'to the countryside' },
+    { b: 'ride', f: ['ride', 'rides', 'rode', 'ridden', 'riding'], k: '타다', c: 'his bike to work' },
+    { b: 'rise', f: ['rise', 'rises', 'rose', 'risen', 'rising'], k: '오르다·일어나다', c: 'early every day' },
+    { b: 'wear', f: ['wear', 'wears', 'wore', 'worn', 'wearing'], k: '입다·착용하다', c: 'a warm coat' },
+    { b: 'sing', f: ['sing', 'sings', 'sang', 'sung', 'singing'], k: '노래하다', c: 'a familiar song' },
+    { b: 'swim', f: ['swim', 'swims', 'swam', 'swum', 'swimming'], k: '수영하다', c: 'every morning' },
+    { b: 'fly', f: ['fly', 'flies', 'flew', 'flown', 'flying'], k: '날다·비행기로 가다', c: 'to Jeju next week' },
+    { b: 'hide', f: ['hide', 'hides', 'hid', 'hidden', 'hiding'], k: '숨다·숨기다', c: 'the truth' },
+    { b: 'throw', f: ['throw', 'throws', 'threw', 'thrown', 'throwing'], k: '던지다', c: 'a small party' },
+    { b: 'wake', f: ['wake', 'wakes', 'woke', 'woken', 'waking'], k: '잠에서 깨다', c: 'at six every day' },
+    { b: 'steal', f: ['steal', 'steals', 'stole', 'stolen', 'stealing'], k: '훔치다', c: 'the show' },
+];
+
+// ---------- 핵심 구동사 7개 (brief 지정) ----------
+export const PHRASAL_ENTRIES = [
+    { b: 'make it', f: ['make it', 'makes it', 'made it', 'made it', 'making it'], k: '해내다·시간 맞춰 가다', c: 'to the meeting on time' },
+    { b: 'show up', f: ['show up', 'shows up', 'showed up', 'shown up', 'showing up'], k: '나타나다·모습을 보이다', c: 'late again' },
+    { b: 'turn down', f: ['turn down', 'turns down', 'turned down', 'turned down', 'turning down'], k: '거절하다·소리를 낮추다', c: 'the job offer' },
+    { b: 'figure out', f: ['figure out', 'figures out', 'figured out', 'figured out', 'figuring out'], k: '알아내다·이해하다', c: 'the problem' },
+    { b: 'put off', f: ['put off', 'puts off', 'put off', 'put off', 'putting off'], k: '미루다·연기하다', c: 'the appointment' },
+    { b: 'get over', f: ['get over', 'gets over', 'got over', 'gotten over', 'getting over'], k: '극복하다·이겨내다', c: 'the shock' },
+    { b: 'look into', f: ['look into', 'looks into', 'looked into', 'looked into', 'looking into'], k: '조사하다·알아보다', c: 'the matter' },
+];
+
+export const ALL_ENTRIES = [...VERB_ENTRIES, ...PHRASAL_ENTRIES];
+export const POPULAR_CHIPS = ['get', 'make', 'take', 'give', 'arrive', 'make it', 'show up', 'turn down'];
+
+export function isFree(base) {
+    return FREE_VERBS.has(base);
+}
+
+export function buildSentence(entry, pattern, subjectKo = '그는', subjectEn = 'He') {
+    const stem = koStem(entry.k);
+    const koEnding = pattern.ko(stem); // 패턴마다 바뀌는 "말끝" 부분 전체(동사+어미)
+    const enParts = pattern.en(entry.f);
+    const completion = entry.c ? ` ${entry.c}` : '';
+    return {
+        koPrefix: `${subjectKo} `,
+        koEnding,
+        enParts: [{ t: 'subject', v: `${subjectEn} ` }, ...enParts, { t: 'plain', v: `${completion}.` }],
+        liaison: pattern.liaison,
+        nuance: pattern.nuance,
+    };
+}
+
+export function searchEntries(query) {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return ALL_ENTRIES.filter((entry) => {
+        if (entry.b.toLowerCase().includes(q)) return true;
+        if (entry.k.includes(query.trim())) return true;
+        return entry.f.some((form) => form.toLowerCase().includes(q));
+    });
+}
+
+// ---------- 외부 사전에서 찾은, 207개 밖의 동사를 위한 5형태 자동 생성 엔진 ----------
+// 207개 + 아래 보조 불규칙 표에 없는 동사는 영어 규칙 변화 알고리즘으로 생성한다.
+// 2음절 이상이면서 끝음절에 강세가 있어 자음이 중복되는 경우(예: admit→admitted)는
+// 이미 VERB_ENTRIES/IRREGULAR_FALLBACK_VERBS에 있는 단어라면 정확히 처리되지만,
+// 둘 다에 없는 낯선 다음절 동사는 자음 중복을 적용하지 않는 쪽으로 보수적으로 생성한다
+// (open→opened처럼 과잉 중복을 피하는 것이 admit류 소수 예외보다 안전하기 때문).
+const IRREGULAR_FALLBACK_VERBS = {
+    arise: ['arises', 'arose', 'arisen', 'arising'],
+    awake: ['awakes', 'awoke', 'awoken', 'awaking'],
+    bear: ['bears', 'bore', 'borne', 'bearing'],
+    beat: ['beats', 'beat', 'beaten', 'beating'],
+    bend: ['bends', 'bent', 'bent', 'bending'],
+    bet: ['bets', 'bet', 'bet', 'betting'],
+    bid: ['bids', 'bid', 'bid', 'bidding'],
+    bind: ['binds', 'bound', 'bound', 'binding'],
+    bite: ['bites', 'bit', 'bitten', 'biting'],
+    bleed: ['bleeds', 'bled', 'bled', 'bleeding'],
+    blow: ['blows', 'blew', 'blown', 'blowing'],
+    breed: ['breeds', 'bred', 'bred', 'breeding'],
+    burst: ['bursts', 'burst', 'burst', 'bursting'],
+    cast: ['casts', 'cast', 'cast', 'casting'],
+    cling: ['clings', 'clung', 'clung', 'clinging'],
+    cost: ['costs', 'cost', 'cost', 'costing'],
+    creep: ['creeps', 'crept', 'crept', 'creeping'],
+    dig: ['digs', 'dug', 'dug', 'digging'],
+    drink: ['drinks', 'drank', 'drunk', 'drinking'],
+    feed: ['feeds', 'fed', 'fed', 'feeding'],
+    flee: ['flees', 'fled', 'fled', 'fleeing'],
+    fling: ['flings', 'flung', 'flung', 'flinging'],
+    forbid: ['forbids', 'forbade', 'forbidden', 'forbidding'],
+    freeze: ['freezes', 'froze', 'frozen', 'freezing'],
+    grind: ['grinds', 'ground', 'ground', 'grinding'],
+    hang: ['hangs', 'hung', 'hung', 'hanging'],
+    hurt: ['hurts', 'hurt', 'hurt', 'hurting'],
+    lay: ['lays', 'laid', 'laid', 'laying'],
+    lend: ['lends', 'lent', 'lent', 'lending'],
+    let: ['lets', 'let', 'let', 'letting'],
+    light: ['lights', 'lit', 'lit', 'lighting'],
+    mean: ['means', 'meant', 'meant', 'meaning'],
+    mistake: ['mistakes', 'mistook', 'mistaken', 'mistaking'],
+    quit: ['quits', 'quit', 'quit', 'quitting'],
+    rid: ['rids', 'rid', 'rid', 'ridding'],
+    ring: ['rings', 'rang', 'rung', 'ringing'],
+    seek: ['seeks', 'sought', 'sought', 'seeking'],
+    sew: ['sews', 'sewed', 'sewn', 'sewing'],
+    shake: ['shakes', 'shook', 'shaken', 'shaking'],
+    shed: ['sheds', 'shed', 'shed', 'shedding'],
+    shoot: ['shoots', 'shot', 'shot', 'shooting'],
+    shrink: ['shrinks', 'shrank', 'shrunk', 'shrinking'],
+    shut: ['shuts', 'shut', 'shut', 'shutting'],
+    sink: ['sinks', 'sank', 'sunk', 'sinking'],
+    slay: ['slays', 'slew', 'slain', 'slaying'],
+    sleep: ['sleeps', 'slept', 'slept', 'sleeping'],
+    slide: ['slides', 'slid', 'slid', 'sliding'],
+    sling: ['slings', 'slung', 'slung', 'slinging'],
+    slit: ['slits', 'slit', 'slit', 'slitting'],
+    spin: ['spins', 'spun', 'spun', 'spinning'],
+    spit: ['spits', 'spat', 'spat', 'spitting'],
+    split: ['splits', 'split', 'split', 'splitting'],
+    spread: ['spreads', 'spread', 'spread', 'spreading'],
+    spring: ['springs', 'sprang', 'sprung', 'springing'],
+    stick: ['sticks', 'stuck', 'stuck', 'sticking'],
+    sting: ['stings', 'stung', 'stung', 'stinging'],
+    stink: ['stinks', 'stank', 'stunk', 'stinking'],
+    strike: ['strikes', 'struck', 'struck', 'striking'],
+    string: ['strings', 'strung', 'strung', 'stringing'],
+    strive: ['strives', 'strove', 'striven', 'striving'],
+    swear: ['swears', 'swore', 'sworn', 'swearing'],
+    sweep: ['sweeps', 'swept', 'swept', 'sweeping'],
+    swing: ['swings', 'swung', 'swung', 'swinging'],
+    tear: ['tears', 'tore', 'torn', 'tearing'],
+    weave: ['weaves', 'wove', 'woven', 'weaving'],
+    weep: ['weeps', 'wept', 'wept', 'weeping'],
+    wind: ['winds', 'wound', 'wound', 'winding'],
+    withdraw: ['withdraws', 'withdrew', 'withdrawn', 'withdrawing'],
+    wring: ['wrings', 'wrung', 'wrung', 'wringing'],
+};
+
+// 단모음+단자음으로 끝나는 '1음절' 단어만 자음 중복 대상으로 본다(과잉 중복 방지).
+function needsDoubling(word) {
+    if (word.length < 3) return false;
+    const last = word[word.length - 1];
+    const mid = word[word.length - 2];
+    const prev = word[word.length - 3];
+    const isVowel = (ch) => 'aeiou'.includes(ch);
+    if (isVowel(last) || 'wxy'.includes(last) || !isVowel(mid) || isVowel(prev)) return false;
+    return (word.match(/[aeiou]+/g) || []).length === 1;
+}
+
+function regularConjugate(base) {
+    let thirdPerson;
+    if (/(?:s|sh|ch|x|z|o)$/.test(base)) thirdPerson = `${base}es`;
+    else if (/[^aeiou]y$/.test(base)) thirdPerson = `${base.slice(0, -1)}ies`;
+    else thirdPerson = `${base}s`;
+
+    let past;
+    if (/[^aeiou]y$/.test(base)) past = `${base.slice(0, -1)}ied`;
+    else if (base.endsWith('e')) past = `${base}d`;
+    else if (needsDoubling(base)) past = `${base}${base.slice(-1)}ed`;
+    else past = `${base}ed`;
+
+    let ing;
+    if (base.endsWith('ie')) ing = `${base.slice(0, -2)}ying`;
+    else if (base.endsWith('e') && !base.endsWith('ee') && !base.endsWith('oe')) ing = `${base.slice(0, -1)}ing`;
+    else if (needsDoubling(base)) ing = `${base}${base.slice(-1)}ing`;
+    else ing = `${base}ing`;
+
+    return [base, thirdPerson, past, past, ing];
+}
+
+/** 207개 핵심 동사 + 보조 불규칙표에서 먼저 찾고, 없으면 규칙 변화로 5형태를 생성한다. */
+export function conjugateEnglishVerb(rawBase) {
+    const base = rawBase.trim().toLowerCase();
+    const known = ALL_ENTRIES.find((entry) => entry.b === base);
+    if (known) return known.f;
+    const irregular = IRREGULAR_FALLBACK_VERBS[base];
+    if (irregular) return [base, ...irregular];
+    return regularConjugate(base);
+}
+
+/** 외부 사전에서 가져온 동사를 16종 변형 엔진에 바로 연결하기 위한 합성 entry.
+ *  한국어 뜻을 번역할 방법이 없으므로 '그것을 [영어원형]하다' 틀을 쓴다 — 마지막 음절이
+ *  한글 '하'로 끝나 기존 하다-동사 활용 엔진이 그대로, 정확하게 작동한다. */
+export function buildExternalEntry(base) {
+    const lower = base.trim().toLowerCase();
+    return { b: lower, f: conjugateEnglishVerb(lower), k: `그것을 ${lower}하다`, c: 'it' };
+}

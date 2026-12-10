@@ -3193,6 +3193,7 @@
     <link rel="stylesheet" href="exit-quiz.css">
     <link rel="stylesheet" href="notes.css">
     <link rel="stylesheet" href="pop-article.css">
+    <link rel="stylesheet" href="verb-dictionary.css">
 </head>
 
 <body>
@@ -3401,6 +3402,104 @@
                 </div>
             </div>
         </section>
+
+        <section class="section video-section" id="intermediate" aria-labelledby="intermediate-title">
+            <div class="wrap">
+                <div class="section-head">
+                    <p class="eyebrow eyebrow-shimmer">INTERMEDIATE COURSE</p>
+                    <h2 class="section-title" id="intermediate-title">뉘앙스의 해상도를 높이는,<br>내 감정을 담은 중급 영어</h2>
+                    <p class="section-intro">상황과 태도, 격식에 맞춘 동사 활용부터 어른의 감정까지 차근차근 확장해 봅니다.</p>
+                </div>
+                <div class="category-carousel" aria-label="중급 강의 카테고리">
+                    <div class="category-track" id="intermediate-track" tabindex="0" aria-live="polite">
+                        <button type="button" class="category-card" data-intermediate-id="verb-dictionary" aria-haspopup="dialog"
+                            aria-controls="vd-dialog">
+                            <img src="https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=85"
+                                alt="" loading="lazy">
+                            <span class="category-copy">
+                                <span class="category-count">학습 콘텐츠 207개</span>
+                                <strong>동사활용사전</strong>
+                                <span>동사 하나로 16가지 속마음을 말하는 법. 한국어 말끝 버튼으로 시제와 심리 뉘앙스를 마스터합니다.</span>
+                                <span class="vd-open-cue">클릭하여 사전 열기 →</span>
+                            </span>
+                        </button>
+                        <button type="button" class="category-card vd-soon-card" data-intermediate-id="soon-02">
+                            <span class="vd-soon-thumb"><span class="vd-soon-badge">COMING SOON</span></span>
+                            <span class="category-copy">
+                                <span class="category-count">오픈 예정 · PART 02</span>
+                                <strong>상황별 뉘앙스 확장</strong>
+                                <span>같은 뜻이라도 상황에 따라 달라지는 중급 핵심 표현을 순차 공개합니다.</span>
+                            </span>
+                        </button>
+                        <button type="button" class="category-card vd-soon-card" data-intermediate-id="soon-03">
+                            <span class="vd-soon-thumb"><span class="vd-soon-badge">COMING SOON</span></span>
+                            <span class="category-copy">
+                                <span class="category-count">오픈 예정 · PART 03</span>
+                                <strong>태도와 감정의 영어</strong>
+                                <span>화자의 속마음과 미묘한 감정의 온도를 전달하는 중급 강의가 준비 중입니다.</span>
+                            </span>
+                        </button>
+                        <button type="button" class="category-card vd-soon-card" data-intermediate-id="soon-04">
+                            <span class="vd-soon-thumb"><span class="vd-soon-badge">COMING SOON</span></span>
+                            <span class="category-copy">
+                                <span class="category-count">오픈 예정 · PART 04</span>
+                                <strong>어른의 문장 구조</strong>
+                                <span>단문을 넘어 논리적이고 품격 있는 복문으로 확장하는 코스가 추가됩니다.</span>
+                            </span>
+                        </button>
+                        <button type="button" class="category-card vd-soon-card" data-intermediate-id="soon-05">
+                            <span class="vd-soon-thumb"><span class="vd-soon-badge">COMING SOON</span></span>
+                            <span class="category-copy">
+                                <span class="category-count">오픈 예정 · PART 05</span>
+                                <strong>실전 비즈니스 & 교양</strong>
+                                <span>격식 있는 자리에서 자연스럽게 쓰이는 세련된 영어 표현이 곧 열립니다.</span>
+                            </span>
+                        </button>
+                    </div>
+                    <div class="category-carousel-controls">
+                        <button class="category-arrow" type="button" data-intermediate-scroll="-1"
+                            aria-label="이전 카테고리">‹</button>
+                        <button class="category-arrow" type="button" data-intermediate-scroll="1"
+                            aria-label="다음 카테고리">›</button>
+                    </div>
+                </div>
+                <div id="vd-toast" class="vd-toast" role="status" aria-live="polite" hidden></div>
+            </div>
+        </section>
+
+        <dialog class="vd-dialog" id="vd-dialog" aria-labelledby="vd-dialog-title">
+            <div class="vd-dialog-inner">
+                <button type="button" class="vd-dialog-close" data-close-vd-dialog aria-label="사전 닫기">✕ 닫기</button>
+                <div class="vd-widget" id="verb-dictionary-widget">
+                    <div class="vd-card-header">
+                        <p class="vd-card-badge">INTERMEDIATE · 01</p>
+                        <h3 class="vd-card-title" id="vd-dialog-title">동사활용사전</h3>
+                        <p class="vd-card-sub">동사 하나로 16가지 속마음을 말하는 법 — 단어를 검색하고 한국어 말끝 버튼만 눌러보세요.</p>
+                    </div>
+                    <div class="vd-panel">
+                        <div class="vd-search-row">
+                            <input type="text" id="vd-search" class="vd-search-input"
+                                placeholder="영어 철자나 한국어 뜻으로 검색 (예: get, 도착)" autocomplete="off">
+                            <div id="vd-search-results" class="vd-search-results" hidden></div>
+                        </div>
+                        <div id="vd-chips" class="vd-chips"></div>
+                        <div id="vd-normal-mode">
+                            <div class="vd-current-verb-row">
+                                <p id="vd-current-verb" class="vd-current-verb"></p>
+                                <div class="vd-mode-toggles">
+                                    <button type="button" id="vd-view-toggle" class="vd-view-toggle">📋 16가지 한눈에 펼치기</button>
+                                    <label class="vd-blind-label"><input type="checkbox" id="vd-blind-toggle">🧠 뇌파민 블라인드 모드</label>
+                                </div>
+                            </div>
+                            <div id="vd-pattern-grid" class="vd-pattern-grid"></div>
+                            <div id="vd-result" class="vd-result"></div>
+                            <div id="vd-list-panel" class="vd-list-panel" hidden></div>
+                        </div>
+                        <div id="vd-external" class="vd-external" hidden></div>
+                    </div>
+                </div>
+            </div>
+        </dialog>
 
         <dialog class="course-dialog" id="category-dialog" aria-labelledby="category-dialog-title">
             <div class="course-dialog-header">
@@ -4017,6 +4116,7 @@
     <script src="exit-quiz.js"></script>
     <script src="notes.js"></script>
     <script src="src/data/numbersCourseData.js"></script>
+    <script type="module" src="verb-dictionary.js"></script>
     <script type="module">
         import { trackRecentLesson as saveLessonContext, saveRecentLesson } from './gemini-live-test/lesson-context.mjs';
         import { checkIsPaidUser, rememberMembershipEmail, forgetMembershipEmail } from './membership-status.js';

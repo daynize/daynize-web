@@ -1,0 +1,655 @@
+/* 중급 코스(INTERMEDIATE COURSE) 섹션 + 동사활용사전 위젯.
+   #intermediate 섹션은 기존 .section/.video-section/.category-carousel/.category-card 등
+   PREMIUM COURSE 섹션과 동일한 전역 클래스를 그대로 재사용해 디자인을 1px 단위로 맞춘다.
+   이 파일은 그 전역 클래스들을 재정의하지 않고, vd-*(위젯)·vd-soon-*(오픈예정 카드)·
+   vd-toast(토스트) 네임스페이스로 새로 필요한 스타일만 추가한다. */
+
+/* ---------- 오픈 예정(Coming Soon) 카드 ---------- */
+.vd-soon-card {
+    cursor: pointer;
+}
+
+.vd-soon-thumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 155px;
+    background: linear-gradient(135deg, #eef3f0, #dfe8e1);
+}
+
+.vd-soon-badge {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(5, 58, 65, .08);
+    color: #345d4d;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .06em;
+}
+
+/* ---------- 카드 하단 '클릭하여 사전 열기' 유도 문구 ---------- */
+.vd-open-cue {
+    display: inline-block;
+    margin-top: 9px !important;
+    color: #FF6648;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* ---------- '동사활용사전' 전용 모달 ---------- */
+.vd-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(920px, calc(100% - 32px));
+    max-width: 920px;
+    max-height: 90vh;
+    padding: 0;
+    overflow: hidden;
+    border: none;
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .35);
+    z-index: 9999;
+}
+
+.vd-dialog[open] {
+    display: flex;
+}
+
+.vd-dialog::backdrop {
+    background: rgba(0, 0, 0, .6);
+}
+
+.vd-dialog-inner {
+    position: relative;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+    box-sizing: border-box;
+}
+
+.vd-dialog-close {
+    position: sticky;
+    top: 0;
+    left: 100%;
+    float: right;
+    margin-bottom: 10px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #f3f3f0;
+    color: #053A41;
+    font-size: 13px;
+    font-weight: 700;
+    z-index: 2;
+}
+
+.vd-dialog-close:hover {
+    background: #e5e8e4;
+}
+
+.vd-dialog .vd-widget {
+    max-width: none;
+    padding: 0;
+    clear: both;
+}
+
+/* ---------- 토스트 ---------- */
+.vd-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 32px;
+    transform: translate(-50%, 12px);
+    padding: 14px 22px;
+    border-radius: 999px;
+    background: #053A41;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 14px 34px rgba(5, 58, 65, .3);
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease, transform .25s ease;
+}
+
+.vd-toast.vd-toast-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.vd-widget {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+.vd-card-header {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.vd-card-badge {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #FF6648;
+    letter-spacing: .06em;
+    margin-bottom: 8px;
+}
+
+.vd-card-title {
+    font-size: clamp(22px, 2.6vw, 28px);
+    font-weight: 800;
+    color: #053A41;
+    margin: 0 0 10px;
+}
+
+.vd-card-sub {
+    font-size: 14px;
+    line-height: 1.6;
+    color: #59635d;
+    margin: 0;
+}
+
+.vd-panel {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .22);
+}
+
+.vd-search-row {
+    position: relative;
+    margin-bottom: 14px;
+}
+
+.vd-search-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 14px 16px;
+    font-size: 16px;
+    border: 2px solid #e2e8e4;
+    border-radius: 14px;
+    color: #053A41;
+    font-family: inherit;
+}
+
+.vd-search-input:focus {
+    outline: none;
+    border-color: #FF6648;
+}
+
+.vd-search-results {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 6px);
+    background: #fff;
+    border: 1px solid #e2e8e4;
+    border-radius: 14px;
+    box-shadow: 0 16px 36px rgba(5, 58, 65, .18);
+    max-height: 320px;
+    overflow-y: auto;
+    z-index: 20;
+    padding: 6px;
+}
+
+.vd-result-item {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    text-align: left;
+    background: none;
+    font-size: 15px;
+    color: #053A41;
+}
+
+.vd-result-item:hover {
+    background: #f3f7f4;
+}
+
+.vd-result-en {
+    font-weight: 700;
+}
+
+.vd-result-ko {
+    color: #59635d;
+    font-size: 13px;
+}
+
+.vd-result-item.vd-locked .vd-result-en,
+.vd-result-item.vd-locked .vd-result-ko {
+    opacity: .55;
+}
+
+.vd-no-result {
+    padding: 14px;
+    color: #59635d;
+    font-size: 14px;
+    margin: 0;
+}
+
+.vd-external-trigger {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    border-top: 1px solid #e2e8e4;
+    margin-top: 4px;
+    text-align: center;
+    border-radius: 10px;
+    color: #053A41;
+    font-size: 13.5px;
+    font-weight: 700;
+    background: #f5f8f6;
+}
+
+.vd-external-trigger:hover {
+    background: #eef3f0;
+}
+
+/* ---------- 2차 확장 검색 결과(Free Dictionary API) ---------- */
+.vd-external {
+    background: #f5f8f6;
+    border-radius: 16px;
+    padding: 18px 20px;
+}
+
+.vd-external-back {
+    display: inline-block;
+    margin-bottom: 14px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid #e2e8e4;
+    color: #053A41;
+    font-size: 12.5px;
+    font-weight: 700;
+    float: right;
+}
+
+.vd-external-back:hover {
+    background: #eef3f0;
+}
+
+.vd-external-loading,
+.vd-external-error {
+    clear: both;
+    color: #59635d;
+    font-size: 14.5px;
+    line-height: 1.6;
+    margin: 0;
+    padding: 10px 2px;
+}
+
+.vd-external-error {
+    color: #c24b2f;
+}
+
+.vd-external-head {
+    clear: both;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.vd-external-word {
+    font-size: 22px;
+    font-weight: 800;
+    color: #053A41;
+}
+
+.vd-external-phonetic {
+    font-size: 15px;
+    color: #FF6648;
+    font-weight: 600;
+}
+
+/* 밝은 배경(.vd-external) 위에서도 또렷하게 보이도록 딥그린 배경 + 화이트 텍스트로 고정.
+   기존 .vd-action-btn(반투명 화이트)은 어두운 그라디언트 카드 전용이라 여기서는 쓰지 않는다. */
+.vd-external-speak-btn {
+    padding: 9px 14px;
+    border-radius: 10px;
+    background: #053A41;
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.vd-external-speak-btn:hover {
+    background: #0A454C;
+}
+
+.vd-external-conjugate-btn {
+    display: block;
+    width: 100%;
+    margin-bottom: 16px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: #FF6648;
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 800;
+    text-align: center;
+    box-shadow: 0 10px 24px rgba(255, 102, 72, .3);
+}
+
+.vd-external-conjugate-btn:hover {
+    background: #e85a3e;
+}
+
+.vd-external-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.vd-external-meaning {
+    background: #fff;
+    border-radius: 12px;
+    padding: 14px 16px;
+}
+
+.vd-external-meaning ul {
+    margin: 10px 0 0;
+    padding-left: 20px;
+    color: #202b27;
+    font-size: 14.5px;
+    line-height: 1.6;
+}
+
+.vd-external-meaning li {
+    margin-bottom: 8px;
+}
+
+.vd-external-example {
+    color: #59635d;
+    font-size: 13.5px;
+    font-style: italic;
+}
+
+.vd-pos-badge {
+    display: inline-block;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #053A41;
+    color: #fff;
+}
+
+.vd-pos-badge.vd-pos-noun,
+.vd-pos-badge.vd-pos-adjective,
+.vd-pos-badge.vd-pos-adverb {
+    background: rgba(255, 102, 72, .14);
+    color: #FF6648;
+}
+
+.vd-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 22px;
+}
+
+.vd-chip {
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #eef3f0;
+    color: #053A41;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.vd-chip:hover {
+    background: #FF6648;
+    color: #fff;
+}
+
+.vd-chip.vd-locked {
+    background: #f3f3f0;
+    color: #8a8f8b;
+}
+
+.vd-lock {
+    font-size: 12px;
+}
+
+.vd-current-verb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #e2e8e4;
+}
+
+.vd-current-verb {
+    font-size: 17px;
+    font-weight: 700;
+    color: #053A41;
+}
+
+.vd-mode-toggles {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.vd-view-toggle {
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: #053A41;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.vd-blind-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #053A41;
+    font-weight: 600;
+}
+
+.vd-pattern-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.vd-pattern-group-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #FF6648;
+    margin: 0 0 8px;
+}
+
+.vd-pattern-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.vd-pattern-btn {
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #f5f8f6;
+    border: 1.5px solid transparent;
+}
+
+.vd-pattern-btn:hover {
+    border-color: #FF664880;
+}
+
+.vd-pattern-btn.vd-pattern-active {
+    background: #053A41;
+    border-color: #053A41;
+}
+
+.vd-pattern-label {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #053A41;
+}
+
+.vd-pattern-btn.vd-pattern-active .vd-pattern-label {
+    color: #fff;
+}
+
+.vd-pattern-tag {
+    display: block;
+    font-size: 11px;
+    color: #8a938d;
+    margin-top: 2px;
+}
+
+.vd-pattern-btn.vd-pattern-active .vd-pattern-tag {
+    color: #bcd3cb;
+}
+
+.vd-result,
+.vd-list-card {
+    background: linear-gradient(135deg, #0A454C, #175860);
+    border-radius: 16px;
+    padding: 20px 22px;
+    color: #eef3ef;
+}
+
+.vd-list-card {
+    margin-bottom: 14px;
+}
+
+.vd-list-card-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #FF9777;
+    margin: 0 0 8px;
+}
+
+.vd-ko-sentence {
+    font-size: 17px;
+    line-height: 1.6;
+    margin: 0 0 10px;
+}
+
+.vd-ko-ending {
+    color: #FF9777;
+}
+
+.vd-en-sentence {
+    font-size: 18px;
+    line-height: 1.7;
+    margin: 0 0 12px;
+    font-weight: 600;
+}
+
+.vd-en-engine {
+    color: #FF9777;
+}
+
+.vd-en-verb {
+    color: #8fe3c7;
+}
+
+.vd-en-plain {
+    color: #eef3ef;
+}
+
+.vd-en-sentence.vd-blind {
+    cursor: pointer;
+    filter: blur(6px);
+    user-select: none;
+}
+
+.vd-en-sentence.vd-blind::after {
+    content: '눌러서 확인';
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: #cfe3df;
+    filter: none;
+}
+
+.vd-en-sentence.vd-blind.vd-revealed {
+    filter: none;
+}
+
+.vd-en-sentence.vd-blind.vd-revealed::after {
+    content: none;
+}
+
+.vd-liaison,
+.vd-nuance {
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: #cfe3df;
+    margin: 0 0 6px;
+}
+
+.vd-liaison strong,
+.vd-nuance strong {
+    color: #fff;
+}
+
+.vd-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+}
+
+.vd-action-btn {
+    padding: 9px 14px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .14);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.vd-action-btn:hover {
+    background: rgba(255, 255, 255, .24);
+}
+
+@media (min-width: 720px) {
+    .vd-pattern-grid {
+        grid-template-columns: 1fr 1fr 1fr 1fr;
+    }
+
+    .vd-pattern-buttons {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .vd-panel {
+        padding: 18px;
+        border-radius: 16px;
+    }
+
+    .vd-ko-sentence,
+    .vd-en-sentence {
+        font-size: 15.5px;
+    }
+
+    .vd-current-verb-row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
