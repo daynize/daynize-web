@@ -256,9 +256,15 @@
             letter-spacing: .08em;
         }
 
-        /* 딥그린 바탕에 오렌지/골드 빛이 3.6초마다 한 번씩 왼쪽에서 오른쪽으로 스쳐 지나간다. */
+        /* 딥그린 바탕에 오렌지/골드 빛이 3.6초마다 한 번씩 왼쪽에서 오른쪽으로 스쳐 지나간다.
+           정지 구간(대부분의 시간)이 딥그린(#053A41) 위주라, 배경이 어두워지면(모바일 다크모드 등)
+           글자가 거의 안 보이는 문제가 있었다 — color를 명시적 폴백으로 깔아 두고, 다크모드에서는
+           아래 @media (prefers-color-scheme: dark)가 그라데이션 자체를 끄고 단색으로 덮어쓴다. */
         .eyebrow-shimmer {
             display: inline-block;
+            color: #FF6648;
+            font-weight: 700;
+            letter-spacing: .08em;
             background-image: linear-gradient(100deg,
                     #053A41 0%, #053A41 42%,
                     #ffd27a 48%, #F6A623 50%, #F67608 52%,
@@ -267,8 +273,13 @@
             background-position: 180% 0;
             -webkit-background-clip: text;
             background-clip: text;
-            color: transparent;
             animation: eyebrow-shimmer-sweep 3.6s ease-in-out infinite;
+        }
+
+        @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+            .eyebrow-shimmer {
+                color: transparent;
+            }
         }
 
         @keyframes eyebrow-shimmer-sweep {
@@ -285,6 +296,18 @@
             .eyebrow-shimmer {
                 animation: none;
                 background-position: -80% 0;
+            }
+        }
+
+        /* 다크모드(모바일 다크모드 포함)에서는 그라데이션 텍스트를 끄고, 어떤 배경에서도
+           선명하게 읽히는 밝은 오렌지 단색으로 고정한다. */
+        @media (prefers-color-scheme: dark) {
+            .eyebrow-shimmer {
+                animation: none;
+                background-image: none;
+                -webkit-background-clip: initial;
+                background-clip: initial;
+                color: #FF7B61;
             }
         }
 
