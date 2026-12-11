@@ -342,6 +342,51 @@ export const TOPICS = [
             { phrase: "I'm looking forward to your update.", nuance: '소식 전해 주시기를 기다리고 있겠습니다.', exampleEn: "I'm looking forward to your update next week.", exampleKo: '다음 주에 소식 전해 주시기를 기다리고 있겠습니다.' },
         ],
     },
+    {
+        id: 24, title: 'Thank you', koreanNuance: '고마워요',
+        alternatives: [
+            { phrase: 'Thanks.', nuance: '고마워요 (가장 가볍고 일상적인 감사 인사)', exampleEn: 'Thanks, I really needed that.', exampleKo: '고마워요, 정말 필요했었어요.' },
+            { phrase: 'Thanks a lot.', nuance: '정말 고마워요 (일상 대화에서 고마움을 한층 강조할 때)', exampleEn: 'Thanks a lot for waiting for me.', exampleKo: '기다려줘서 정말 고마워요.' },
+            { phrase: 'Thank you so much.', nuance: '너무너무 감사합니다 (진심 어린 고마움을 정중하게 표현할 때)', exampleEn: 'Thank you so much for your kindness.', exampleKo: '베풀어주신 친절에 너무너무 감사합니다.' },
+            { phrase: 'Thanks a bunch.', nuance: '정말 고마워요·고마움 한가득이에요 (친한 사이에 다정하고 밝게 고마움을 전할 때)', exampleEn: 'Thanks a bunch for the ride home.', exampleKo: '집까지 태워줘서 정말 고마워요.' },
+            { phrase: 'I really appreciate it.', nuance: '진심으로 감사드립니다 (상대의 배려나 수고의 가치를 깊이 인정할 때 쓰는 세련된 표현)', exampleEn: "I really appreciate it, you didn't have to do that.", exampleKo: '진심으로 감사드립니다, 그렇게까지 안 하셔도 됐는데요.' },
+            { phrase: "I'm grateful.", nuance: '감사한 마음이에요 (마음속 깊은 고마움과 고마운 처지를 표현할 때)', exampleEn: "I'm grateful for everything you've done for me.", exampleKo: '저를 위해 해주신 모든 것에 감사한 마음이에요.' },
+            { phrase: "That's very kind of you.", nuance: '정말 친절하시네요·마음 써주셔서 고마워요 (상대의 호의와 배려를 칭찬하며 감사할 때)', exampleEn: "That's very kind of you to offer.", exampleKo: '그렇게 제안해주시다니 정말 친절하시네요.' },
+            { phrase: "I can't thank you enough.", nuance: '아무리 감사해도 모자라요 (말로 다 표현 못 할 만큼 큰 도움을 받았을 때)', exampleEn: "I can't thank you enough for your support.", exampleKo: '도와주신 것에 아무리 감사해도 모자라요.' },
+            { phrase: 'I owe you one.', nuance: '내가 한 번 빚졌네·다음에 꼭 갚을게 (친한 사이에 도움을 받고 기분 좋게 신세를 인정할 때)', exampleEn: 'Thanks for covering my shift, I owe you one.', exampleKo: '내 근무 대신해줘서 고마워, 내가 한 번 빚졌네.' },
+            { phrase: 'Much obliged.', nuance: '대단히 감사합니다 (격식 있거나 클래식하고 정중한 느낌으로 고마움을 표할 때)', exampleEn: 'Much obliged for your prompt reply.', exampleKo: '신속한 답변 대단히 감사합니다.' },
+            { phrase: 'Appreciate it!', nuance: '고마워!·감사해요! (비즈니스나 일상에서 간결하고 쿨하게 감사를 전할 때)', exampleEn: 'Appreciate it! Talk to you soon.', exampleKo: '고마워! 곧 또 얘기하자.' },
+        ],
+    },
+    {
+        id: 25, title: 'I think', koreanNuance: '내 생각에는',
+        alternatives: [
+            { phrase: 'In my opinion...', nuance: '제 생각에는요 (자신의 견해를 차분하고 정중하게 밝힐 때)', exampleEn: 'In my opinion, we should wait a little longer.', exampleKo: '제 생각에는요, 조금 더 기다려 보는 게 좋을 것 같아요.' },
+            { phrase: 'I tend to think that...', nuance: '저는 ~하는 편이라고 생각해요 (단정 짓지 않고 부드럽게 성향·견해를 말할 때)', exampleEn: 'I tend to think that honesty is the best policy.', exampleKo: '저는 정직이 최선이라고 생각하는 편이에요.' },
+            { phrase: 'I suppose that...', nuance: '아마 ~인 것 같아요 (확신은 덜하지만 짐작이나 수긍을 표현할 때)', exampleEn: 'I suppose that he forgot about the meeting.', exampleKo: '아마 그가 회의를 깜빡한 것 같아요.' },
+            { phrase: 'It seems to me that...', nuance: '제가 보기에는 ~인 것 같아요 (객관적 상황을 비추어 조심스럽게 느낌을 전할 때)', exampleEn: 'It seems to me that the plan needs revising.', exampleKo: '제가 보기에는 그 계획을 다시 손봐야 할 것 같아요.' },
+            { phrase: 'I find that...', nuance: '제가 겪어보니 ~하더라고요 (직접 경험해 보고 느낀 판단을 말할 때)', exampleEn: 'I find that morning walks help me focus.', exampleKo: '제가 겪어보니 아침 산책이 집중에 도움이 되더라고요.' },
+            { phrase: 'As I see it...', nuance: '내가 보는 관점에서는... (상황을 해석하는 나만의 시각을 분명히 드러낼 때)', exampleEn: 'As I see it, we have two options.', exampleKo: '내가 보는 관점에서는 두 가지 선택지가 있어요.' },
+            { phrase: 'I believe that...', nuance: "저는 ~라고 믿어요·확신해요 ('I think'보다 신념과 무게감을 실어 말할 때)", exampleEn: 'I believe that things will get better.', exampleKo: '저는 상황이 나아질 거라고 믿어요.' },
+            { phrase: 'I guess...', nuance: '글쎄, 내 짐작엔... (가볍게 추측하거나 한발 물러서서 동의할 때)', exampleEn: 'I guess we can try it your way.', exampleKo: '글쎄, 네 방식대로 한번 해볼 수 있을 것 같아.' },
+            { phrase: 'I imagine that...', nuance: '~일 거라고 생각해요·짐작해요 (직접 보진 않았지만 상식선에서 그려볼 때)', exampleEn: 'I imagine that the flight will be delayed.', exampleKo: '비행기가 지연될 거라고 짐작해요.' },
+            { phrase: 'To be honest...', nuance: '솔직히 말하자면... (속마음이나 숨김없는 의견을 꺼낼 때)', exampleEn: "To be honest, I didn't enjoy the movie.", exampleKo: '솔직히 말하자면, 그 영화는 별로였어요.' },
+            { phrase: 'In my honest opinion...', nuance: '제 솔직한 의견으로는... (진심을 담아 가감 없이 조언하거나 평가할 때)', exampleEn: 'In my honest opinion, you should ask for help.', exampleKo: '제 솔직한 의견으로는 도움을 요청하는 게 좋겠어요.' },
+            { phrase: "I'm pretty sure that...", nuance: '저는 ~라고 꽤 확신해요 (근거가 있어서 상당히 자신 있게 말할 때)', exampleEn: "I'm pretty sure that she already left.", exampleKo: '저는 그녀가 이미 떠났다고 꽤 확신해요.' },
+            { phrase: "I think it's fair to say...", nuance: '~라고 말해도 무리가 없을 것 같아요 (누구나 공감할 만한 균형 잡힌 결론을 낼 때)', exampleEn: "I think it's fair to say this year was challenging.", exampleKo: '올해가 힘든 한 해였다고 말해도 무리가 없을 것 같아요.' },
+        ],
+    },
+    {
+        id: 26, title: 'Good job', koreanNuance: '잘했어·수고했어',
+        alternatives: [
+            { phrase: 'Impressive work', nuance: '인상적인 결과물이네요·실력이 돋보이네요 (결과물의 완성도와 전문성을 높이 평가할 때)', exampleEn: 'Impressive work on the final report.', exampleKo: '최종 보고서, 정말 인상적인 결과물이네요.' },
+            { phrase: "That's truly commendable", nuance: '정말 칭찬받을 만한 일이에요 (성실한 태도나 모범적인 노력을 격식 있게 치하할 때)', exampleEn: 'Your dedication this year is truly commendable.', exampleKo: '올해 당신의 헌신은 정말 칭찬받을 만한 일이에요.' },
+            { phrase: 'Outstanding effort', nuance: '대단한 노력이었어요·정말 애썼어요 (결과만큼이나 기울인 정성과 수고를 인정해 줄 때)', exampleEn: 'That was an outstanding effort from the whole team.', exampleKo: '팀 전체가 정말 대단한 노력을 기울였어요.' },
+            { phrase: 'Brilliantly done', nuance: '훌륭하게 해냈어요·아주 명쾌하네요 (문제 해결이나 센스 있는 처리를 감탄하며 칭찬할 때)', exampleEn: 'Brilliantly done — you solved it in no time.', exampleKo: '훌륭하게 해냈어요, 순식간에 해결하셨네요.' },
+            { phrase: 'That was top-notch', nuance: '그건 정말 최고 수준이었어요 (빈틈없이 완벽한 퀄리티에 엄지를 치켜세울 때)', exampleEn: 'That presentation was top-notch.', exampleKo: '그 발표는 정말 최고 수준이었어요.' },
+            { phrase: 'You nailed it', nuance: '완벽하게 해냈어요·딱 들어맞았어요 (어려운 과제를 한 번에 멋지게 성공시켰을 때 쓰는 원어민 구어체)', exampleEn: 'You nailed it on your first try!', exampleKo: '첫 시도에 완벽하게 해냈네요!' },
+        ],
+    },
 ];
 
 /** 화면 표시용: 최신 등록(id 큰 값)이 먼저 오도록 정렬한 복사본을 돌려준다. */
