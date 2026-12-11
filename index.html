@@ -599,6 +599,13 @@
             .top-card .flip-face {
                 padding: 20px 22px;
             }
+
+            .flip-touch-badge {
+                right: 12px;
+                bottom: 12px;
+                padding: 4px 10px;
+                font-size: 11px;
+            }
         }
 
         /* Hero scrapbook */
@@ -1502,6 +1509,40 @@
         .flip-back {
             background: #fff;
             transform: rotateY(180deg);
+        }
+
+        /* 카드를 눌러 뒤집을 수 있다는 걸 알려주는 배지. 문장 길이가 달라져도 항상 카드 안쪽
+           우측 하단에 고정되도록 .flip-face(이미 position: absolute) 기준으로 절대 배치한다 —
+           즉 flip-card 전체가 클릭 영역이라 배지 위를 눌러도 그대로 카드 클릭으로 이어진다. */
+        .flip-touch-badge {
+            position: absolute;
+            right: 16px;
+            bottom: 16px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: #ff6648;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, .12);
+            color: #fff;
+            font-family: var(--sans);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .03em;
+            line-height: 1;
+            white-space: nowrap;
+            transition: transform .15s ease, box-shadow .15s ease;
+        }
+
+        .flip-card:hover .flip-touch-badge {
+            transform: translateY(1px);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+        }
+
+        .flip-card:active .flip-touch-badge {
+            transform: translateY(1px) scale(.95);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, .1);
         }
 
         .face-label {
@@ -3411,6 +3452,7 @@
                                 <div class="flip-face flip-front"><span class="face-label"
                                         id="today-conversation-situation">상황</span>
                                     <h3 id="today-ko-expression">오늘의 한국어 표현</h3>
+                                    <span class="flip-touch-badge" aria-hidden="true">👆 TOUCH or CLICK</span>
                                 </div>
                                 <div class="flip-face flip-back">
                                     <h3 lang="en" id="today-en-expression">Today's English expression</h3><span
