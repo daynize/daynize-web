@@ -57,11 +57,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@400;500;600;700&family=Orbitron:wght@700;800;900&family=Rajdhani:wght@500;600;700&family=Gowun+Batang:wght@400;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@400;500;600;700&family=Gowun+Batang:wght@400;700&display=swap"
         rel="stylesheet">
-    <!-- 히어로의 큐브 영문 텍스트("GREAT THINGS TAKE TIME")에 쓰는 하이테크 폰트 — Orbitron/Rajdhani는
-         한글 글리프가 없어서, 'Orbitron'/'Rajdhani'가 쓰인 CSS font-family는 한글 타이틀에는 자동으로
-         --serif로 폴백된다(의도된 동작, 버그 아님). -->
     <!-- 프로필 모달(나의 학습 기록/강의일지)은 명조체 대신 Pretendard로 모던하게 표시한다 -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
@@ -155,10 +152,6 @@
                '에스코어드림'으로 바꾸는 것만으로 사이트 전역 폰트가 한 번에 바뀐다. */
             --serif: "S-CoreDream", "Noto Serif KR", Georgia, serif;
             --sans: "S-CoreDream", "Noto Sans KR", sans-serif;
-            /* 히어로 큐브(영문 "GREAT THINGS TAKE TIME")용 하이테크 폰트. 한글 글리프가 없어서
-               한글 텍스트에 적용해도 --serif로 자동 폴백되고, 영문 텍스트에서만 실제로 보인다. */
-            --font-display-future: "Orbitron", var(--sans);
-            --font-accent-future: "Rajdhani", var(--sans);
             --font-title-kotra: "KOTRABold", var(--serif);
             /* '지난 주 영어' 대형 타이틀 전용(고운바탕 Bold, OFL, Google Fonts). */
             --font-title-gowun: "Gowun Batang", var(--serif);
@@ -476,6 +469,138 @@
             background: var(--ink);
         }
 
+        /* 상단 두 카드(오늘의 회화 · 음성 스튜디오): 기존 #conversation/#voice 섹션의 기능은
+           100% 그대로(플립카드, TTS, 녹음, 음성인식, 재생) 유지한 채 자리만 히어로 위로 옮기고,
+           제목만 한 줄짜리 작은 서브타이틀로 압축해 핵심 콘텐츠(예문/음성 패널)가 더 크게
+           보이도록 한다. */
+        .top-card-section {
+            padding: 36px 0;
+        }
+
+        .top-card {
+            display: flex;
+            flex-direction: column;
+            padding: 20px 24px;
+            border-radius: var(--card-radius);
+            background: var(--white);
+            box-shadow: var(--card-shadow);
+        }
+
+        .top-card-voice {
+            background: #edf1eb;
+        }
+
+        .top-card-subtitle {
+            margin: 0 0 18px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: .04em;
+            color: var(--sage);
+        }
+
+        .top-card-subtitle-kr {
+            font-weight: 500;
+            color: var(--muted);
+        }
+
+        /* 섹션 하나를 통째로 반폭 카드에 넣으면서, 원래 좌우 2단이던 내부 레이아웃을
+           위아래로 쌓는다 — 내용(id/기능)은 전혀 건드리지 않고 배치만 바꾼다. */
+        .top-card .conversation-layout {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+        }
+
+        .top-card .conversation-layout>div:last-child {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+
+        .top-card .voice-layout {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+
+        .top-card .voice-layout>*+* {
+            margin-top: 14px;
+        }
+
+        /* 문법 해설(today-conversation-explanation / today-practice-explanation)은
+           기능(JS textContent 바인딩)은 그대로 두고 화면에서만 숨긴다 — id/엘리먼트 삭제 금지. */
+        .top-card #today-conversation-explanation,
+        .top-card #today-practice-explanation {
+            display: none;
+        }
+
+        .top-card .flip-card {
+            min-height: 220px;
+        }
+
+        .top-card .flip-face {
+            padding: 24px 28px;
+        }
+
+        .top-card .conversation-actions {
+            margin-top: 12px;
+        }
+
+        .top-card .voice-panel,
+        .top-card .transcript-panel {
+            padding: 20px 22px;
+        }
+
+        .top-card .voice-panel h3,
+        .top-card .transcript-panel h3 {
+            margin: 0 0 4px;
+            font-size: 19px;
+        }
+
+        .top-card .practice-line {
+            margin: 10px 0 8px;
+            padding: 14px 16px;
+            font-size: 19px;
+        }
+
+        .top-card .practice-translation {
+            margin: -2px 0 10px;
+        }
+
+        .top-card .transcript-paper {
+            min-height: 110px;
+            margin: 10px 0;
+        }
+
+        .top-card .cloud-transcription-consent {
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        .top-card .voice-status {
+            margin-top: 10px;
+        }
+
+        @media (max-width: 900px) {
+            .top-card-section {
+                padding: 24px 0;
+            }
+
+            .top-card {
+                padding: 18px 20px;
+            }
+
+            .top-card .flip-card {
+                min-height: 190px;
+            }
+
+            .top-card .flip-face {
+                padding: 20px 22px;
+            }
+        }
+
         /* Hero scrapbook */
         .hero {
             position: relative;
@@ -609,34 +734,6 @@
             line-height: inherit;
         }
 
-        /* 시니어 어법 전문 브랜드 메시지. 방문자와 검색 로봇이 본문에서 바로 읽을 수 있도록
-           히어로에 배치하며, 요청받은 그대로 #FFFFFF 배경/#053A41 딥그린/#FF6648 오렌지 포인트와
-           시니어 가독성을 위한 넉넉한 크기·줄간격(line-height: 1.75)을 쓴다. */
-        .hero-senior-copy {
-            max-width: 600px;
-            margin: 24px 0;
-            padding: 24px 28px;
-            background: #FFFFFF;
-            border-radius: var(--card-radius);
-            box-shadow: var(--card-shadow);
-        }
-
-        .hero-senior-copy p {
-            margin: 0 0 16px;
-            color: #053A41;
-            font-size: clamp(18px, 1.7vw, 21px);
-            line-height: 1.75;
-        }
-
-        .hero-senior-copy p:last-child {
-            margin-bottom: 0;
-        }
-
-        .hero-senior-copy p:last-of-type {
-            color: #FF6648;
-            font-weight: 700;
-        }
-
         .hero-desc {
             max-width: 500px;
             margin: 16px 0 30px;
@@ -705,157 +802,12 @@
             text-align: center;
         }
 
-        /* 360도로 천천히 계속 회전하는 순수 CSS 3D 주사위.
-           .cube에 건 애니메이션이 정적 기울기(rotateX(-20deg))와 Y축 회전을 한 번에
-           정의하므로 0%→100%가 시각적으로 끊김 없이 이어진다. */
-        .cube-container {
-            --cube-size: 220px;
+        /* 커피 머그 사진(IMAGE/hero-mug-coffee.jpg, 추후 재사용 가능하도록 파일은 그대로 보관)을
+           대체한 4인 가족 누끼 일러스트 — 배경이 투명이라 별도 흰 배경판/블렌드 처리가 필요 없다. */
+        .hero-family-img {
             display: block;
-            width: var(--cube-size);
-            height: var(--cube-size);
-            perspective: 1000px;
-        }
-
-        /* 큐브가 바닥에 놓인 것처럼 보이게 하는 옅은 접지 그림자. position+z-index로 명시적
-           스태킹 컨텍스트를 만든 이유: .cube-container가 perspective 때문에 이미 자체
-           스태킹 컨텍스트라서, 이 요소를 그냥 두면(position:static) 페인트 순서상 DOM 순서와
-           무관하게 .cube-container보다 먼저(아래에) 그려져 버려 안 보이는 현상이 있었다. */
-        .cube-shadow {
-            position: relative;
-            z-index: 1;
-            flex-shrink: 0;
-            /* 큐브가 고정 기울기(rotateX(-20deg))로 항상 살짝 앞으로 숙여져 있어서, 레이아웃상의
-               220px 박스 바닥보다 실제 보이는 큐브 밑면이 위쪽에 있다 — 그 시각적 차이만큼
-               추가로 내려서 큐브 바로 아래에 붙게 한다. */
-            margin-top: 26px;
-            width: min(58%, 150px);
-            height: 20px;
-            border-radius: 50%;
-            background: radial-gradient(ellipse at center, rgba(32, 43, 39, .16) 0%, rgba(32, 43, 39, .08) 55%, rgba(32, 43, 39, 0) 75%);
-            filter: blur(2px);
-        }
-
-        .cube {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            transform-style: preserve-3d;
-            animation: rotateCube 22s linear infinite;
-        }
-
-        .cube-face {
-            position: absolute;
-            display: flex;
-            width: var(--cube-size);
-            height: var(--cube-size);
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            border: 1px solid rgba(0, 0, 0, .08);
-            /* 거친 콘크리트/스투코 느낌 — feTurbulence로 만든 요철(noise)에 feDiffuseLighting로
-               가상의 빛(좌상단 방향)을 비춰서, 단순 그레인이 아니라 실제 울퉁불퉁한 표면처럼
-               밝은 돌기/어두운 홈이 번갈아 보이게 한다. */
-            background:
-                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.25' numOctaves='5' seed='9' stitchTiles='stitch' result='noise'/%3E%3CfeDiffuseLighting in='noise' surfaceScale='3.5' diffuseConstant='0.75' lighting-color='%23ffffff' result='light'%3E%3CfeDistantLight azimuth='235' elevation='45'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer in='light'%3E%3CfeFuncR type='linear' slope='1.1' intercept='-.25'/%3E%3CfeFuncG type='linear' slope='1.1' intercept='-.25'/%3E%3CfeFuncB type='linear' slope='1.1' intercept='-.25'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-                linear-gradient(135deg, #e5e7eb 0%, #d1d5db 100%);
-            background-blend-mode: overlay, normal;
-            /* "GREAT"/"THINGS"는 Orbitron(지오메트릭/하이테크), "TAKE TIME"은 .cube-face
-               div:last-child에서 Rajdhani로 따로 덮어써서 두 폰트를 함께 쓴다. */
-            font-family: var(--font-display-future), 'Arial Black', sans-serif;
-            font-weight: 900;
-            letter-spacing: .1em;
-            color: transparent;
-            text-align: center;
-            /* 가독성 때문에 어두운 레이어를 더 진하고 또렷하게(불투명도 ↑, 블러 ↓) 강조했다. */
-            text-shadow:
-                -1px -1px 1px rgba(255, 255, 255, .55),
-                1px 2px 2px rgba(0, 0, 0, .75),
-                2px 4px 6px rgba(0, 0, 0, .5),
-                0 0 16px rgba(52, 93, 77, .22);
-        }
-
-        .cube-face div {
-            font-size: clamp(18px, 3vw, 24px);
-            line-height: 1.25;
-        }
-
-        /* 세 줄 중 마지막("TAKE TIME")만 Rajdhani로 바꿔 더 가볍고 넓게 트래킹한 보조 라인으로
-           — Orbitron 두 줄(묵직한 디스플레이체) 아래에 하이테크 서브텍스트처럼 읽히게 한다. */
-        .cube-face div:last-child {
-            font-family: var(--font-accent-future), 'Arial Narrow', sans-serif;
-            font-weight: 600;
-            font-size: clamp(13px, 2.1vw, 16px);
-            letter-spacing: .32em;
-            text-shadow:
-                -1px -1px 1px rgba(255, 255, 255, .55),
-                1px 2px 2px rgba(0, 0, 0, .75),
-                2px 3px 5px rgba(0, 0, 0, .5),
-                0 0 14px rgba(182, 139, 76, .28);
-        }
-
-        .cube-face--front {
-            transform: rotateY(0deg) translateZ(calc(var(--cube-size) / 2));
-        }
-
-        .cube-face--back {
-            transform: rotateY(180deg) translateZ(calc(var(--cube-size) / 2));
-        }
-
-        .cube-face--right {
-            transform: rotateY(90deg) translateZ(calc(var(--cube-size) / 2));
-        }
-
-        .cube-face--left {
-            transform: rotateY(-90deg) translateZ(calc(var(--cube-size) / 2));
-        }
-
-        .cube-face--top {
-            transform: rotateX(90deg) translateZ(calc(var(--cube-size) / 2));
-        }
-
-        .cube-face--bottom {
-            transform: rotateX(-90deg) translateZ(calc(var(--cube-size) / 2));
-        }
-
-        @keyframes rotateCube {
-            0% {
-                transform: rotateX(-20deg) rotateY(0deg) rotateZ(0deg);
-            }
-
-            100% {
-                transform: rotateX(-20deg) rotateY(360deg) rotateZ(0deg);
-            }
-        }
-
-        /* Small brand statement */
-        .archive-band {
-            padding: 27px 0;
-            border-block: 1px solid #e3e1d8;
-            background: rgba(255, 255, 255, .42);
-        }
-
-        .archive-inner {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 22px;
-            color: var(--muted);
-            text-align: center;
-        }
-
-        .archive-inner strong {
-            color: var(--sage);
-            font-family: var(--serif);
-            font-size: 21px;
-            font-weight: 500;
-        }
-
-        .archive-dot {
-            width: 5px;
-            height: 5px;
-            border-radius: 50%;
-            background: var(--gold);
+            width: min(100%, 560px);
+            height: auto;
         }
 
         /* Course categories and lesson dialogs */
@@ -3026,10 +2978,6 @@
                 margin: 0 auto;
             }
 
-            .cube-container {
-                --cube-size: 170px;
-            }
-
             .conversation-layout,
             .voice-layout,
             .registration-layout {
@@ -3093,16 +3041,6 @@
             #lessons-title,
             #intermediate-title {
                 font-size: clamp(22px, 6.2vw, 28px);
-            }
-
-            .archive-inner {
-                flex-wrap: wrap;
-                gap: 8px 13px;
-                font-size: 15px;
-            }
-
-            .archive-inner strong {
-                font-size: 18px;
             }
 
             .section {
@@ -3246,7 +3184,7 @@
             <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav"
                 aria-label="메뉴 열기"><span></span><span></span><span></span></button>
             <nav class="main-nav" id="main-nav" aria-label="주요 메뉴">
-                <a href="#archive">지난주 영어</a>
+                <a href="#top">지난주 영어</a>
                 <a href="#lessons">동영상 강의</a>
                 <a href="#conversation">오늘의 회화</a>
                 <a href="#voice">음성 스튜디오</a>
@@ -3386,11 +3324,6 @@
                 <div class="hero-copy">
                     <p class="hero-kicker">천천히, 그러나 분명하게</p>
                     <h1 id="hero-title" class="hero-title-en"><span>Spoonic English</span><span>Spoonful Lesson</span></h1>
-                    <div class="hero-senior-copy">
-                        <p>우리는 변할 수 있습니다. 당당하게, 뻔뻔하게도.</p>
-                        <p>노력이 스민 성취감은 전설이 되었고, 서투름은 좀처럼 용납되지 않습니다.<br>그럼에도 늦깎이의 서툰 첫걸음이 여전히 가치 있다고 믿는 사람들이 있습니다.<br>그래서 남의 혀를 빌리지 않고 내 힘으로 문장을 만드는 성취감은 여전히 유효합니다.</p>
-                        <p>시니어 어법 전문 데이나이즈에는 진짜 성취감이 있습니다.</p>
-                    </div>
                     <p class="hero-desc">배운 만큼 자신감이 되고, 지나온 시간만큼 나만의 이야기가 됩니다. 오늘의 한 문장을 함께 시작해요.</p>
                     <div class="button-row">
                         <a class="button" href="#lessons">이번 주 수업 만나기 <span aria-hidden="true">→</span></a>
@@ -3398,28 +3331,89 @@
                     </div>
                 </div>
                 <div class="hero-art">
-                    <div class="cube-container" role="img" aria-label="GREAT THINGS TAKE TIME">
-                        <div class="cube">
-                            <div class="cube-face cube-face--front"><div>GREAT</div><div>THINGS</div><div>TAKE TIME</div></div>
-                            <div class="cube-face cube-face--back"><div>GREAT</div><div>THINGS</div><div>TAKE TIME</div></div>
-                            <div class="cube-face cube-face--right"><div>GREAT</div><div>THINGS</div><div>TAKE TIME</div></div>
-                            <div class="cube-face cube-face--left"><div>GREAT</div><div>THINGS</div><div>TAKE TIME</div></div>
-                            <div class="cube-face cube-face--top"><div>GREAT</div><div>THINGS</div><div>TAKE TIME</div></div>
-                            <div class="cube-face cube-face--bottom"><div>GREAT</div><div>THINGS</div><div>TAKE TIME</div></div>
-                        </div>
-                    </div>
-                    <div class="cube-shadow" aria-hidden="true"></div>
+                    <img class="hero-family-img" src="IMAGE/hero-family-cutout.webp?v=1"
+                        alt="daynize 교재를 든 네 가족이 활짝 웃고 있는 모습" loading="lazy">
                 </div>
             </div>
         </section>
 
-        <div class="archive-band" id="archive">
-            <div class="wrap archive-inner">
-                <span>배움의 페이지를 한 장씩</span><span class="archive-dot" aria-hidden="true"></span>
-                <strong>지난 주보다 조금 더 편안한 영어</strong><span class="archive-dot" aria-hidden="true"></span>
-                <span>나만의 속도로 쌓이는 기록</span>
+        <section class="top-card-section" id="conversation" aria-labelledby="conversation-title">
+            <div class="wrap">
+                <div class="top-card">
+                    <div class="conversation-layout">
+                        <div class="conversation-aside">
+                            <h2 class="top-card-subtitle" id="conversation-title">TODAY'S CONVERSATION <span
+                                    class="top-card-subtitle-kr">· 오늘의 회화</span></h2>
+                        </div>
+                        <div>
+                            <div class="flip-card" id="conversation-card" role="button" tabindex="0" aria-pressed="false"
+                                aria-label="카드를 뒤집어 영어 표현 보기">
+                                <div class="flip-face flip-front"><span class="face-label"
+                                        id="today-conversation-situation">상황</span>
+                                    <h3 id="today-ko-expression">오늘의 한국어 표현</h3>
+                                </div>
+                                <div class="flip-face flip-back">
+                                    <h3 lang="en" id="today-en-expression">Today's English expression</h3><span
+                                        class="flip-hint" id="today-conversation-explanation">상황에 맞는 뿌리동사의 쓰임을 살펴보세요.</span>
+                                </div>
+                            </div>
+                            <div class="conversation-actions">
+                                <button class="button secondary" type="button" id="translation-toggle" aria-expanded="false"
+                                    aria-controls="translation-panel">한국어 ↔ 영어 해설 보기</button>
+                                <button class="text-button" type="button" id="speak-phrase">영어 발음 듣기</button>
+                            </div>
+                            <div class="translation-panel" id="translation-panel" hidden>
+                                <p><strong>한국어</strong> <span id="today-translation-ko">오늘의 한국어 표현</span></p>
+                                <p><strong>영어</strong> <span lang="en" id="today-translation-en">Today's English
+                                        expression</span></p>
+                                <p><strong>해설</strong> <span id="today-translation-explanation">상황에 맞는 뿌리동사의 쓰임을 살펴보세요.</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
-        </div>
+        </section>
+
+        <section class="top-card-section" id="voice" aria-labelledby="voice-title">
+            <div class="wrap">
+                <div class="top-card top-card-voice">
+                    <h2 class="top-card-subtitle" id="voice-title">YOUR VOICE STUDIO <span class="top-card-subtitle-kr">·
+                            내 목소리 스튜디오</span></h2>
+                    <div class="voice-layout">
+                        <div class="voice-panel glass">
+                            <h3>오늘 연습할 문장</h3>
+                            <p class="practice-context" id="today-practice-situation">오늘의 상황</p>
+                            <p class="practice-line" id="practice-phrase" lang="en">Today's English expression</p>
+                            <p class="practice-translation" id="today-practice-translation">오늘의 한국어 표현</p>
+                            <p class="practice-explanation" id="today-practice-explanation">상황에 맞는 뿌리동사의 쓰임을 살펴보세요.</p>
+                            <div class="voice-controls">
+                                <button class="button" type="button" id="tts-button"><span aria-hidden="true">▶</span> 영어 발음
+                                    듣기</button>
+                                <button class="button secondary" type="button" id="tts-korean-button">한국어 발음 듣기</button>
+                                <button class="button secondary" type="button" id="record-button"><span
+                                        class="recording-indicator" id="recording-indicator" hidden></span><span
+                                        id="record-label">녹음 시작</span></button>
+                            </div>
+                            <label class="cloud-transcription-consent" for="cloud-transcription-consent">
+                                <input id="cloud-transcription-consent" type="checkbox">
+                                <span>선택하면 녹음 중 음성을 Google Gemini로 보내 실시간으로 문장 변환을 시도합니다. 결과가 없으면 녹음 후 다시 변환합니다. 음성은 데이나이즈
+                                    서버에 저장하지 않습니다.</span>
+                            </label>
+                            <p class="voice-status" id="voice-status" role="status" aria-live="polite">발음 듣기를 누르거나, 녹음을 시작해
+                                문장을 읽어 보세요.</p>
+                        </div>
+                        <div class="transcript-panel glass">
+                            <h3>나의 발음 노트</h3>
+                            <div class="transcript-paper" id="transcript" aria-live="polite">녹음을 시작하면 여기에 인식된 문장이 나타납니다.
+                            </div>
+                            <button class="button secondary" type="button" id="playback-button" disabled>내 발음 들어보기</button>
+                            <audio id="recording-playback" controls hidden aria-label="내 녹음 재생"></audio>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
 
         <section class="section video-section" id="lessons" aria-labelledby="lessons-title">
             <div class="wrap">
@@ -3652,88 +3646,6 @@
                 </footer>
             </div>
         </dialog>
-
-        <section class="section" id="conversation" aria-labelledby="conversation-title">
-            <div class="wrap conversation-layout">
-                <div class="conversation-aside">
-                    <p class="eyebrow">TODAY'S CONVERSATION</p>
-                    <h2 class="section-title" id="conversation-title">오늘의 회화,<br>한마디부터 편안하게</h2>
-                    <p class="section-intro">상황을 떠올리고 카드를 눌러 영어 표현을 확인해 보세요. 소리 내어 읽으면 더 오래 기억됩니다.</p>
-                    <blockquote>“완벽한 문장보다<br>한마디 용기가 먼저예요.”</blockquote>
-                </div>
-                <div>
-                    <div class="flip-card" id="conversation-card" role="button" tabindex="0" aria-pressed="false"
-                        aria-label="카드를 뒤집어 영어 표현 보기">
-                        <div class="flip-face flip-front"><span class="face-label"
-                                id="today-conversation-situation">상황</span>
-                            <h3 id="today-ko-expression">오늘의 한국어 표현</h3><span class="flip-hint">카드를 누르면 영어 표현이
-                                보여요</span>
-                        </div>
-                        <div class="flip-face flip-back"><span class="face-label">ENGLISH · 천천히 읽어 보세요</span>
-                            <h3 lang="en" id="today-en-expression">Today's English expression</h3><span
-                                class="flip-hint" id="today-conversation-explanation">상황에 맞는 뿌리동사의 쓰임을 살펴보세요.</span>
-                        </div>
-                    </div>
-                    <div class="conversation-actions">
-                        <button class="button secondary" type="button" id="translation-toggle" aria-expanded="false"
-                            aria-controls="translation-panel">한국어 ↔ 영어 해설 보기</button>
-                        <button class="text-button" type="button" id="speak-phrase">영어 발음 듣기</button>
-                    </div>
-                    <div class="translation-panel" id="translation-panel" hidden>
-                        <p><strong>한국어</strong> <span id="today-translation-ko">오늘의 한국어 표현</span></p>
-                        <p><strong>영어</strong> <span lang="en" id="today-translation-en">Today's English
-                                expression</span></p>
-                        <p><strong>해설</strong> <span id="today-translation-explanation">상황에 맞는 뿌리동사의 쓰임을 살펴보세요.</span>
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="section voice-section" id="voice" aria-labelledby="voice-title">
-            <div class="wrap">
-                <div class="section-head">
-                    <p class="eyebrow">YOUR VOICE STUDIO</p>
-                    <h2 class="section-title" id="voice-title">듣고, 말하고, 다시 들어 보기</h2>
-                    <p class="section-intro">내 목소리로 연습하면 영어가 조금 더 가까워집니다. 브라우저 음성 인식이 되지 않을 때는 동의 후 녹음 음성을 Google
-                        Gemini에서 글자로 변환할 수 있습니다.</p>
-                </div>
-                <div class="voice-layout">
-                    <div class="voice-panel glass">
-                        <h3>오늘 연습할 문장</h3>
-                        <p class="practice-context" id="today-practice-situation">오늘의 상황</p>
-                        <p class="practice-line" id="practice-phrase" lang="en">Today's English expression</p>
-                        <p class="practice-translation" id="today-practice-translation">오늘의 한국어 표현</p>
-                        <p class="practice-explanation" id="today-practice-explanation">상황에 맞는 뿌리동사의 쓰임을 살펴보세요.</p>
-                        <div class="voice-controls">
-                            <button class="button" type="button" id="tts-button"><span aria-hidden="true">▶</span> 영어 발음
-                                듣기</button>
-                            <button class="button secondary" type="button" id="tts-korean-button">한국어 발음 듣기</button>
-                            <button class="button secondary" type="button" id="record-button"><span
-                                    class="recording-indicator" id="recording-indicator" hidden></span><span
-                                    id="record-label">녹음 시작</span></button>
-                        </div>
-                        <label class="cloud-transcription-consent" for="cloud-transcription-consent">
-                            <input id="cloud-transcription-consent" type="checkbox">
-                            <span>선택하면 녹음 중 음성을 Google Gemini로 보내 실시간으로 문장 변환을 시도합니다. 결과가 없으면 녹음 후 다시 변환합니다. 음성은 데이나이즈
-                                서버에 저장하지 않습니다.</span>
-                        </label>
-                        <p class="voice-status" id="voice-status" role="status" aria-live="polite">발음 듣기를 누르거나, 녹음을 시작해
-                            문장을 읽어 보세요.</p>
-                        <p class="compat-note">음성 인식은 Chrome 또는 Edge와 HTTPS 연결에서 가장 잘 지원됩니다. 지원되지 않는 환경에서도 녹음과 재생을 사용할 수
-                            있습니다.</p>
-                    </div>
-                    <div class="transcript-panel glass">
-                        <h3>나의 발음 노트</h3>
-                        <p class="compat-note">말씀하신 내용이 여기에 표시됩니다.</p>
-                        <div class="transcript-paper" id="transcript" aria-live="polite">녹음을 시작하면 여기에 인식된 문장이 나타납니다.
-                        </div>
-                        <button class="button secondary" type="button" id="playback-button" disabled>내 발음 들어보기</button>
-                        <audio id="recording-playback" controls hidden aria-label="내 녹음 재생"></audio>
-                    </div>
-                </div>
-            </div>
-        </section>
 
         <section class="section registration-section" id="register" aria-labelledby="register-title">
             <div class="wrap registration-layout">
