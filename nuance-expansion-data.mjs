@@ -387,6 +387,42 @@ export const TOPICS = [
             { phrase: 'You nailed it', nuance: '완벽하게 해냈어요·딱 들어맞았어요 (어려운 과제를 한 번에 멋지게 성공시켰을 때 쓰는 원어민 구어체)', exampleEn: 'You nailed it on your first try!', exampleKo: '첫 시도에 완벽하게 해냈네요!' },
         ],
     },
+    {
+        id: 27, title: 'Sorry', koreanNuance: '미안해요·죄송해요',
+        alternatives: [
+            { phrase: 'My bad!', nuance: '내 실수야! (가벼운 실수를 쿨하고 친근하게 인정할 때)', exampleEn: 'My bad! I forgot to call you back.', exampleKo: '내 실수야! 너한테 다시 전화하는 걸 깜빡했어.' },
+            { phrase: "Oops, that's on me.", nuance: '어이쿠, 그건 내 탓이네 (사소한 착오가 본인 책임임을 인정할 때)', exampleEn: "Oops, that's on me, I mixed up the dates.", exampleKo: '어이쿠, 그건 내 탓이네, 날짜를 헷갈렸어.' },
+            { phrase: 'I messed up, sorry.', nuance: '내가 일을 망쳤네, 미안해 (실수를 솔직하게 털어놓으며 사과할 때)', exampleEn: "I messed up, sorry, I'll fix it right away.", exampleKo: '내가 일을 망쳤네, 미안해, 바로 고칠게.' },
+            { phrase: 'My apologies.', nuance: '사과드립니다 (격식 있고 정중하게 사과를 전할 때)', exampleEn: 'My apologies for the late reply.', exampleKo: '답변이 늦어진 점 사과드립니다.' },
+            { phrase: "I didn't mean to.", nuance: '일부러 그런 건 아니었어요 (의도치 않은 실수였음을 해명하며 미안해할 때)', exampleEn: "I didn't mean to hurt your feelings.", exampleKo: '네 기분을 상하게 할 의도는 아니었어.' },
+            { phrase: 'Pardon me.', nuance: '실례합니다·죄송합니다 (지나가거나 말을 끊을 때, 혹은 정중히 양해를 구할 때)', exampleEn: 'Pardon me, could I get through?', exampleKo: '실례합니다, 좀 지나가도 될까요?' },
+            { phrase: 'Sorry about that!', nuance: '그 일은 정말 미안해요! (방금 벌어진 상황에 대해 즉각적으로 사과할 때)', exampleEn: "Sorry about that! I didn't see you there.", exampleKo: '그 일은 정말 미안해요! 거기 계신 줄 몰랐어요.' },
+            { phrase: 'Totally my fault.', nuance: '전적으로 제 잘못이에요 (변명 없이 100% 본인 책임을 인정할 때)', exampleEn: 'Totally my fault, I should have checked first.', exampleKo: '전적으로 제 잘못이에요, 먼저 확인했어야 했는데.' },
+            { phrase: 'That was careless of me.', nuance: '제가 부주의했습니다 (꼼꼼히 살피지 못한 점을 반성하며 사과할 때)', exampleEn: "That was careless of me, I'll double-check next time.", exampleKo: '제가 부주의했습니다, 다음엔 다시 한 번 확인할게요.' },
+            { phrase: "I shouldn't have done that.", nuance: '제가 그렇게 하지 말았어야 했는데 (지난 행동에 대한 후회와 사과를 담을 때)', exampleEn: "I shouldn't have done that, I'm sorry.", exampleKo: '제가 그렇게 하지 말았어야 했는데, 미안해요.' },
+            { phrase: 'I take full responsibility.', nuance: '제가 모든 책임을 지겠습니다 (무거운 사안에서 책임감 있게 사과할 때)', exampleEn: 'I take full responsibility for the mistake.', exampleKo: '이 실수에 대해 제가 모든 책임을 지겠습니다.' },
+            { phrase: 'Sorry for the trouble.', nuance: '번거롭게 해드려 죄송합니다 (상대에게 수고나 불편을 끼쳤을 때)', exampleEn: 'Sorry for the trouble, thank you for your patience.', exampleKo: '번거롭게 해드려 죄송합니다, 기다려주셔서 감사해요.' },
+            { phrase: "I'll make it right.", nuance: '제가 바로잡아 놓을게요·만회할게요 (사과와 함께 해결 의지를 보여줄 때)', exampleEn: "I'll make it right, I promise.", exampleKo: '제가 꼭 바로잡아 놓을게요, 약속해요.' },
+            { phrase: 'Excuse me!', nuance: '실례합니다!·잠깐만요! (가벼운 신체 접촉이나 주의를 끌 때 쓰는 일상 표현)', exampleEn: "Excuse me! I didn't mean to step on your foot.", exampleKo: '실례합니다! 발을 밟을 생각은 아니었어요.' },
+            { phrase: "Sorry, won't happen again.", nuance: '미안해요, 다시는 이런 일 없을 거예요 (재발 방지를 약속하며 사과할 때)', exampleEn: "Sorry, won't happen again, I promise.", exampleKo: '미안해요, 다시는 이런 일 없을 거예요, 약속할게요.' },
+            { phrase: 'I regret that.', nuance: '그 일은 정말 유감이에요·후회됩니다 (진심 어린 유감과 안타까움을 표현할 때)', exampleEn: "I regret that I couldn't be there for you.", exampleKo: '그 자리에 함께하지 못한 것이 정말 유감이에요.' },
+        ],
+    },
+    {
+        id: 28, title: 'No', koreanNuance: '정중한 거절',
+        alternatives: [
+            { phrase: 'Sounds nice, but I am not available.', nuance: '좋은 제안이지만, 제가 시간이 안 되네요 (호의를 먼저 인정하면서 정중히 거절할 때)', exampleEn: 'Sounds nice, but I am not available this weekend.', exampleKo: '좋은 제안이지만, 이번 주말엔 제가 시간이 안 되네요.' },
+            { phrase: "I am honored that you asked me, but I can't do it.", nuance: '부탁해 주셔서 영광이지만, 제가 해드릴 수가 없네요 (상대의 요청에 예의를 갖추며 거절할 때)', exampleEn: "I am honored that you asked me, but I can't do it this time.", exampleKo: '부탁해 주셔서 영광이지만, 이번엔 제가 해드릴 수가 없네요.' },
+            { phrase: "I'm sorry, but I can't help you at this time.", nuance: '죄송하지만, 지금은 도와드릴 수가 없어요 (공식적이거나 차분하게 거절할 때)', exampleEn: "I'm sorry, but I can't help you at this time.", exampleKo: '죄송하지만, 지금은 도와드릴 수가 없어요.' },
+            { phrase: "Unfortunately, it's not a good time.", nuance: '아쉽게도 지금은 때가 좋지 않네요 (일정이나 여건이 맞지 않음을 부드럽게 알릴 때)', exampleEn: "Unfortunately, it's not a good time for me to travel.", exampleKo: '아쉽게도 지금은 제가 여행 가기에 때가 좋지 않네요.' },
+            { phrase: 'I am not available at the moment, but maybe next time.', nuance: '지금 당장은 어렵지만, 다음에 기회가 되면 함께해요 (여지를 남기며 기분 좋게 거절할 때)', exampleEn: 'I am not available at the moment, but maybe next time.', exampleKo: '지금 당장은 어렵지만, 다음에 기회가 되면 함께해요.' },
+            { phrase: 'Unfortunately, this is not something I can do right now.', nuance: '안타깝게도 이건 제가 지금 할 수 있는 일이 아니네요 (역량이나 상황상 어렵다는 점을 분명히 전할 때)', exampleEn: 'Unfortunately, this is not something I can do right now.', exampleKo: '안타깝게도 이건 제가 지금 할 수 있는 일이 아니네요.' },
+            { phrase: "I really appreciate you asking me, but I can't commit to that right now.", nuance: '저에게 물어봐 주셔서 정말 감사하지만, 지금은 그 일에 시간을 내기 어렵네요 (책임지기 어려운 부탁을 세련되게 거절할 때)', exampleEn: "I really appreciate you asking me, but I can't commit to that right now.", exampleKo: '저에게 물어봐 주셔서 정말 감사하지만, 지금은 그 일에 시간을 내기 어렵네요.' },
+            { phrase: "Sorry, but I can't make it; maybe another time.", nuance: '미안하지만 못 갈 것 같아요, 다음에 또 봐요 (모임이나 약속 초대에 불참을 알릴 때)', exampleEn: "Sorry, but I can't make it to the party; maybe another time.", exampleKo: '미안하지만 파티에 못 갈 것 같아요, 다음에 또 봐요.' },
+            { phrase: "Thanks for thinking of me, but I can't.", nuance: '저를 생각해 주셔서 고맙지만, 저는 어려울 것 같아요 (배려에 감사를 표하며 간결히 거절할 때)', exampleEn: "Thanks for thinking of me, but I can't join this time.", exampleKo: '저를 생각해 주셔서 고맙지만, 이번엔 함께하기 어려울 것 같아요.' },
+            { phrase: 'No, thanks.', nuance: '괜찮습니다, 사양할게요 (일상에서 가장 가볍고 깔끔하게 거절할 때)', exampleEn: "No, thanks. I'm good for now.", exampleKo: '괜찮습니다, 사양할게요. 지금은 됐어요.' },
+        ],
+    },
 ];
 
 /** 화면 표시용: 최신 등록(id 큰 값)이 먼저 오도록 정렬한 복사본을 돌려준다. */
