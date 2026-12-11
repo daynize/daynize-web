@@ -599,13 +599,6 @@
             .top-card .flip-face {
                 padding: 20px 22px;
             }
-
-            .flip-touch-badge {
-                right: 12px;
-                bottom: 12px;
-                padding: 4px 10px;
-                font-size: 11px;
-            }
         }
 
         /* Hero scrapbook */
@@ -1543,6 +1536,18 @@
         .flip-card:active .flip-touch-badge {
             transform: translateY(1px) scale(.95);
             box-shadow: 0 1px 2px rgba(0, 0, 0, .1);
+        }
+
+        /* 아래 .top-card 쪽 900px 미디어쿼리 블록(파일 앞부분)에 같이 두면, 거기가 이 기본
+           규칙보다 소스 순서상 앞이라 특이도가 같을 때 나중에 오는 이 기본 규칙이 이겨버려서
+           모바일 축소가 적용되지 않는다 — 그래서 반드시 이 기본 규칙보다 뒤에 둔다. */
+        @media (max-width: 900px) {
+            .flip-touch-badge {
+                right: 10px;
+                bottom: 10px;
+                padding: 3px 9px;
+                font-size: 11px;
+            }
         }
 
         .face-label {
@@ -3128,6 +3133,13 @@
                 bottom: -7px;
             }
 
+            .flip-touch-badge {
+                right: 8px;
+                bottom: 8px;
+                padding: 3px 8px;
+                font-size: 10px;
+            }
+
             .hero-subtitle {
                 font-size: 22px;
             }
@@ -3452,7 +3464,7 @@
                                 <div class="flip-face flip-front"><span class="face-label"
                                         id="today-conversation-situation">상황</span>
                                     <h3 id="today-ko-expression">오늘의 한국어 표현</h3>
-                                    <span class="flip-touch-badge" aria-hidden="true">👆 TOUCH or CLICK</span>
+                                    <span class="flip-touch-badge" aria-hidden="true">👆 TOUCH</span>
                                 </div>
                                 <div class="flip-face flip-back">
                                     <h3 lang="en" id="today-en-expression">Today's English expression</h3><span
