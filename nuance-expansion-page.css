@@ -8,7 +8,7 @@
 
 body {
     margin: 0;
-    background: #ffffff;
+    background: #FAF8F3;
     color: #202b27;
     font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Noto Sans KR', sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -263,4 +263,141 @@ body {
     .nx-dialog-title {
         font-size: 20px;
     }
+}
+
+/* =====================================================================
+   v19 — 주방영어와 같은 따뜻한 톤: 크림 배경, 배너, 성격별 4색, 주제별 일러스트
+   ===================================================================== */
+[data-group="greet"] { --nx-bg: #FFF1ED; --nx-point: #FF6648; }
+[data-group="care"]  { --nx-bg: #EBF3F4; --nx-point: #053A41; }
+[data-group="mood"]  { --nx-bg: #FEF7E6; --nx-point: #D97706; }
+[data-group="logic"] { --nx-bg: #E8F8F2; --nx-point: #0D9488; }
+
+/* ---------- 배너 ---------- */
+.nx-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 24px;
+    margin: 8px 0 18px;
+    padding: 28px 32px;
+    border-radius: 24px;
+    background:
+        radial-gradient(circle at 1px 1px, rgba(5, 58, 65, .06) 1px, transparent 1.4px) 0 0 / 16px 16px,
+        linear-gradient(135deg, #FFFDF8, #F6F0E3);
+    border: 1px solid rgba(5, 58, 65, .07);
+    box-shadow: 0 10px 30px rgba(120, 90, 40, .08);
+}
+.nx-kicker {
+    margin: 0 0 8px;
+    color: #FF6648;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .12em;
+}
+.nx-hero .nx-title { margin: 0 0 10px; text-align: left; }
+.nx-hero-line {
+    margin: 0 0 10px;
+    color: #053A41;
+    font-size: clamp(16px, 2.3vw, 20px);
+    font-weight: 700;
+    line-height: 1.5;
+    word-break: keep-all;
+}
+.nx-hero .nx-intro { margin: 0; text-align: left; font-size: 14px; }
+.nx-hero-art svg { display: block; width: 220px; height: auto; }
+
+/* ---------- 성격별 필터 칩 ---------- */
+.nx-filter {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    gap: 8px;
+    margin: 0 -20px 14px;
+    padding: 10px 20px;
+    overflow-x: auto;
+    background: rgba(250, 248, 243, .94);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    scrollbar-width: none;
+}
+.nx-filter::-webkit-scrollbar { display: none; }
+.nx-filter-chip {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--nx-bg, #FFFFFF);
+    color: var(--nx-point, #053A41);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .15s ease, color .15s ease, transform .12s ease;
+}
+.nx-filter-chip[data-filter="all"] { border-color: rgba(5, 58, 65, .16); }
+.nx-filter-chip i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.nx-filter-chip span { opacity: .7; font-weight: 800; }
+.nx-filter-chip:active { transform: scale(.96); }
+.nx-filter-chip.is-active,
+.nx-filter-chip:hover {
+    background: var(--nx-point, #053A41);
+    border-color: var(--nx-point, #053A41);
+    color: #FFFFFF;
+}
+
+/* ---------- 주제 카드: 흰 바탕 유지, 상단 4px 라인·아이콘 타일·배지만 그룹 색 ---------- */
+.nx-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(5, 58, 65, .08);
+    box-shadow: 0 6px 18px rgba(5, 58, 65, .05);
+}
+.nx-card[hidden] { display: none; }
+.nx-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 4px;
+    background: var(--nx-point);
+}
+.nx-card:hover { border-color: var(--nx-point); }
+.nx-card-icon {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 4px;
+    border-radius: 16px;
+    background: var(--nx-bg);
+    color: var(--nx-point);
+    transition: transform .2s cubic-bezier(.34, 1.56, .64, 1);
+}
+.nx-card-icon svg { width: 44px; height: 44px; }
+.nx-card:hover .nx-card-icon { transform: rotate(-6deg) scale(1.06); }
+.nx-card-count {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--nx-bg);
+    color: var(--nx-point);
+}
+
+@media (max-width: 720px) {
+    .nx-hero { grid-template-columns: minmax(0, 1fr); padding: 22px 20px; gap: 12px; }
+    .nx-hero-art { order: -1; }
+    .nx-hero-art svg { width: 170px; }
+}
+@media (max-width: 480px) {
+    .nx-filter { margin: 0 -16px 12px; padding: 10px 16px; }
+    .nx-card-icon { width: 48px; height: 48px; border-radius: 14px; }
+    .nx-card-icon svg { width: 38px; height: 38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .nx-card:hover .nx-card-icon { transform: none; }
 }

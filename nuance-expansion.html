@@ -11,7 +11,7 @@
         content="같은 뜻이라도 상황에 따라 달라지는 중급 핵심 표현을 주제별로 익혀 보세요.">
     <meta name="robots" content="index, follow">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-    <link rel="stylesheet" href="nuance-expansion-page.css">
+    <link rel="stylesheet" href="nuance-expansion-page.css?v=19">
 </head>
 
 <body>
@@ -23,9 +23,17 @@
     </header>
 
     <main class="nx-main">
-        <h1 class="nx-title">상황별 뉘앙스 확장</h1>
-        <p class="nx-intro">같은 뜻이라도 상황에 따라 달라지는 중급 핵심 표현을 순차 공개합니다.</p>
+        <section class="nx-hero" aria-labelledby="nx-title">
+            <div class="nx-hero-copy">
+                <p class="nx-kicker">INTERMEDIATE · PART 02</p>
+                <h1 class="nx-title" id="nx-title">상황별 뉘앙스 확장</h1>
+                <p class="nx-hero-line">같은 뜻이라도 상황에 따라 달라지는 표현, 말의 온도까지 골라 쓰세요</p>
+                <p class="nx-intro">같은 뜻이라도 상황에 따라 달라지는 중급 핵심 표현을 순차 공개합니다.</p>
+            </div>
+            <div class="nx-hero-art" id="nx-hero-art" aria-hidden="true"></div>
+        </section>
 
+        <div class="nx-filter" id="nx-filter" role="toolbar" aria-label="뉘앙스 성격별 보기"></div>
         <div id="nx-topic-grid" class="nx-topic-grid"></div>
     </main>
 
@@ -38,7 +46,7 @@
         </div>
     </dialog>
 
-    <script type="module" src="nuance-expansion-page.js"></script>
+    <script type="module" src="nuance-expansion-page.js?v=19"></script>
 </body>
 
 </html>

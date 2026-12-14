@@ -1,5 +1,6 @@
 import { topicsNewestFirst } from './nuance-expansion-data.mjs';
 import { getAccessState, requireActionAccess } from './auth-paywall-guard.js';
+import { NUANCE_ICONS, NUANCE_GROUPS, NUANCE_HERO_ART, groupOf } from './nuance-icons.mjs?v=19';
 
 function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -60,12 +61,34 @@ function speak(text, rate) {
 
 // ---------- 10개 주제 그리드 (최신순) ----------
 grid.innerHTML = topics.map((topic) => `
-    <button type="button" class="nx-card" data-topic-id="${topic.id}">
+    <button type="button" class="nx-card" data-topic-id="${topic.id}" data-group="${groupOf(topic.id)}">
+        <span class="nx-card-icon">${NUANCE_ICONS[topic.id] || ''}</span>
         <span class="nx-card-count">대체 표현 ${topic.alternatives.length}개</span>
         <strong class="nx-card-title">${escapeHtml(topic.title)}</strong>
         <span class="nx-card-nuance">${escapeHtml(topic.koreanNuance)}</span>
     </button>
 `).join('');
+
+// ---------- 상단 배너 일러스트 + 뉘앙스 성격별 필터 칩 ----------
+document.querySelector('#nx-hero-art').innerHTML = NUANCE_HERO_ART;
+const filterBar = document.querySelector('#nx-filter');
+filterBar.innerHTML = [
+    `<button type="button" class="nx-filter-chip is-active" data-filter="all" aria-pressed="true">전체 <span>${topics.length}</span></button>`,
+    ...NUANCE_GROUPS.map((group) => `<button type="button" class="nx-filter-chip" data-filter="${group.id}" data-group="${group.id}" aria-pressed="false"><i aria-hidden="true"></i>${escapeHtml(group.label)} <span>${group.ids.length}</span></button>`),
+].join('');
+filterBar.addEventListener('click', (event) => {
+    const chip = event.target.closest('[data-filter]');
+    if (!chip) return;
+    const filter = chip.dataset.filter;
+    filterBar.querySelectorAll('[data-filter]').forEach((btn) => {
+        const active = btn === chip;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+    });
+    grid.querySelectorAll('.nx-card').forEach((card) => {
+        card.hidden = filter !== 'all' && card.dataset.group !== filter;
+    });
+});
 
 function renderTopicDetail(topic) {
     dialogTitle.textContent = topic.title;
