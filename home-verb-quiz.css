@@ -308,13 +308,96 @@
 
 .hvq-toast[hidden] { display: none; }
 
+/* 섹션 안의 모든 요소가 패딩·테두리를 폭 안에 포함하고, 부모보다 넓어지지 않게 한다. */
+.hvq-section,
+.hvq-section *,
+.hvq-section *::before,
+.hvq-section *::after {
+    box-sizing: border-box;
+}
+.hvq-card,
+.hvq-main,
+.hvq-preview {
+    max-width: 100%;
+    min-width: 0; /* 그리드 아이템 기본 min-width:auto가 내용 폭만큼 버티며 넘치는 것을 막는다 */
+}
+
 @media (max-width: 768px) {
-    .hvq-section { margin-top: -24px; padding-bottom: 40px; }
+    .hvq-section { margin-top: -24px; padding-bottom: 36px; }
     .hvq-card {
-        grid-template-columns: 1fr;
-        gap: 24px;
-        padding: 24px 20px;
+        /* 핵심 수정: 그냥 1fr은 minmax(auto, 1fr)이라, input의 기본 최소 너비나 nowrap 배지만큼
+           열이 화면 밖으로 늘어난다. minmax(0, 1fr)로 열이 화면 폭 아래로도 줄어들게 한다. */
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+        width: 100%;
+        padding: 22px 16px;
+        border-radius: 20px;
     }
-    .hvq-search-input, .hvq-search-btn { height: 48px; }
-    .hvq-preview { padding: 20px; }
+    .hvq-main > * { max-width: 100%; }
+    .hvq-pill { margin-bottom: 10px; font-size: 11px; padding: 5px 10px; }
+    .hvq-title {
+        font-size: clamp(1.25rem, 5.5vw, 1.5rem);
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+    .hvq-desc { margin-bottom: 16px; font-size: 14px; }
+
+    .hvq-search { gap: 6px; width: 100%; }
+    .hvq-search-input {
+        flex: 1;
+        min-width: 0;
+        width: 100%;
+        height: 46px;
+        padding: 0 12px;
+        border-radius: 12px;
+        font-size: 14px;
+        text-overflow: ellipsis;
+    }
+    .hvq-search-input::placeholder { font-size: 13px; }
+    .hvq-search-btn {
+        height: 46px;
+        padding: 0 16px;
+        border-radius: 12px;
+        font-size: 14px;
+    }
+
+    .hvq-chips { gap: 6px; margin-bottom: 16px; }
+    .hvq-chip { padding: 5px 11px; font-size: 12.5px; }
+
+    .hvq-cta {
+        width: 100%;
+        min-height: 0;
+        padding: 13px 16px;
+        border-radius: 14px;
+        font-size: 0.95rem;
+        white-space: normal;
+        text-align: center;
+        line-height: 1.3;
+    }
+    .hvq-cta-note { font-size: 12px; overflow-wrap: anywhere; }
+
+    /* 우측 미리보기는 한 줄 요약 띠로만 남긴다(예문 카드·덱 그래픽은 숨김). */
+    .hvq-preview {
+        order: -1;
+        min-height: 0;
+        padding: 10px 14px;
+        border-radius: 12px;
+        gap: 0;
+    }
+    .hvq-preview-head { align-items: center; }
+    .hvq-badge {
+        padding: 0;
+        background: none;
+        box-shadow: none;
+        font-size: 13px;
+        white-space: normal;
+    }
+    .hvq-badge::after { content: ' · 5초 카드 퀴즈'; color: #FFB23F; }
+    .hvq-deck,
+    .hvq-examples { display: none; }
+}
+
+@media (max-width: 380px) {
+    .hvq-card { padding: 20px 14px; }
+    .hvq-search-btn { padding: 0 13px; }
 }
