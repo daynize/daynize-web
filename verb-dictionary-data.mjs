@@ -288,7 +288,11 @@ export const PATTERNS = [
     {
         id: 16, group: 4, koLabel: '~하게 되다 / ~당하다', grammarTag: '수동 전환: got/was + V-pp',
         ko: (stem) => `${stem}게 됐어.`,
-        en: (f) => [{ t: 'engine', v: 'got' }, { t: 'verb', v: f[3] }],
+        // get/make/take/arrive 같은 자유 동사는 "got gotten"·"got arrived"처럼 수동이 성립하지
+        // 않거나 어색하므로, 같은 '결국 ~하게 됐어' 뉘앙스의 "ended up + V-ing"로 대체한다.
+        en: (f) => (FREE_VERBS.has(f[0].split(' ')[0]) || FREE_VERBS.has(f[0])
+            ? [{ t: 'engine', v: 'ended up' }, { t: 'verb', v: f[4] }]
+            : [{ t: 'engine', v: 'got' }, { t: 'verb', v: f[3] }]),
         liaison: '"got done"처럼 got 뒤 동사가 가볍게 이어지고, got 자체는 짧고 강하게 끝나요.',
         nuance: '내 의지와 상관없이 그런 상태가 되었음을 말할 때 씁니다.',
     },
