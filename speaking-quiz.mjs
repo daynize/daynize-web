@@ -1,6 +1,6 @@
 // '동사활용사전' 5초 순발력 스피킹 퀴즈. 기존 검색/19패턴 보기 화면은 건드리지 않고,
 // verb-dictionary-page.js가 이 모듈을 불러와 전용 오버레이로만 띄운다.
-import { PATTERNS, buildFirstPersonSentence } from './verb-dictionary-data.mjs?v=12';
+import { PATTERNS, buildFirstPersonSentence } from './verb-dictionary-data.mjs?v=13';
 
 const ROUND_SECONDS = 5; // 앞면: 돌출형 카운트다운(5->1)이 흐르는 구간
 const REVIEW_SECONDS = 3; // 뒷면: 정답/설명을 보여주는 차분한 리뷰 구간(일시정지 가능)
@@ -361,6 +361,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
                 <div class="sq-score">SCORE <strong id="sq-score">0</strong></div>
                 <button type="button" class="sq-mute" id="sq-mute" aria-label="효과음 크기 100%"><span class="sq-vol-icon" aria-hidden="true">🔊</span><span class="sq-vol-badge" id="sq-vol-badge">100%</span></button>
             </div>
+            <div class="sq-hud-progress" role="progressbar" aria-label="진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="sq-hud-progress-fill" id="sq-progress-fill"></span></div>
             <div class="sq-stage">
                 <div class="sq-countdown" id="sq-countdown" aria-hidden="true"></div>
                 <div class="sq-deck" id="sq-deck" aria-hidden="true"></div>
@@ -392,6 +393,8 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         close: root.querySelector('.sq-close'),
         combo: root.querySelector('#sq-combo'),
         progress: root.querySelector('#sq-progress'),
+        progressBar: root.querySelector('.sq-hud-progress'),
+        progressFill: root.querySelector('#sq-progress-fill'),
         score: root.querySelector('#sq-score'),
         mute: root.querySelector('#sq-mute'),
         deck: root.querySelector('#sq-deck'),
@@ -438,6 +441,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
     let activeReview = null; // 뒷면 리뷰 구간의 pausable countdown — close() 때 반드시 멈춰야 한다
     let closed = false;
     let onCloseCallback = null;
+    let currentWrap = null; // 지금 무대 위에 있는 카드(긴박 맥박 효과를 걸 대상)
 
     // 우측 하단 "남은 카드 N장" 배지 — querySelector로 직접 잡은 els.deckCount에 매번
     // 무조건 textContent를 다시 써넣는다. 모바일 WebKit에서는 바로 옆 .sq-deck의 transform이
@@ -463,11 +467,40 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         for (let i = 0; i < ghostCount; i++) {
             const ghost = document.createElement('div');
             ghost.className = 'sq-deck-ghost';
+            ghost.innerHTML = '<span class="sq-deck-logo">DAYNIZE</span>';
             const angle = -14 + i * 1.1;
             const offset = i * spread;
             ghost.style.transform = `translate(${-offset}px, ${-offset}px) rotate(${angle}deg)`;
             els.deck.appendChild(ghost);
         }
+    }
+
+    // PASS 순간 도장 주변으로 튀는 오렌지·골드 파티클. 각 조각에 방향/거리를 CSS 변수로 주고
+    // 애니메이션은 CSS가 맡는다. 끝나면 스스로 지워진다.
+    function burstParticles(target) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const layer = document.createElement('div');
+        layer.className = 'sq-particles';
+        const colors = ['#FF6648', '#FFB23F', '#FFD36B', '#FF8A6E'];
+        for (let i = 0; i < 22; i++) {
+            const p = document.createElement('span');
+            const angle = (Math.PI * 2 * i) / 22 + Math.random() * 0.4;
+            const dist = 60 + Math.random() * 90;
+            p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+            p.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+            p.style.setProperty('--size', `${4 + Math.random() * 6}px`);
+            p.style.setProperty('--delay', `${Math.random() * 60}ms`);
+            p.style.background = colors[i % colors.length];
+            p.style.color = colors[i % colors.length];
+            layer.appendChild(p);
+        }
+        target.appendChild(layer);
+        setTimeout(() => layer.remove(), 900);
+    }
+    function popScore() {
+        els.score.classList.remove('sq-score-pop');
+        void els.score.offsetWidth;
+        els.score.classList.add('sq-score-pop');
     }
 
     function clearTimer() {
@@ -482,6 +515,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
     function showCountdownNumber(n) {
         els.countdown.textContent = String(n);
         els.countdown.classList.toggle('sq-countdown-accent', n <= 3);
+        currentWrap?.classList.toggle('sq-card--urgent', n <= 2);
         els.countdown.classList.remove('sq-countdown-pop');
         void els.countdown.offsetWidth;
         els.countdown.classList.add('sq-countdown-pop');
@@ -489,18 +523,29 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
 
     function updateProgress() {
         els.progress.textContent = `${state.index + 1} / ${state.deck.length}`;
+        updateProgressBar();
+    }
+    // 오렌지 진행 게이지: 실제로 통과(PASS)한 카드 수 / 전체 패턴 수. TRY AGAIN 카드는 덱 뒤로
+    // 다시 들어가므로, "몇 장째인가"가 아니라 "몇 장을 끝냈는가"로 채워야 끝에서 정확히 100%가 된다.
+    function updateProgressBar() {
+        const passed = state ? state.results.filter((r) => r.success).length : 0;
+        const pct = state ? Math.round((passed / state.total) * 100) : 0;
+        els.progressFill.style.transform = `scaleX(${pct / 100})`;
+        els.progressBar.setAttribute('aria-valuenow', String(pct));
     }
 
     function updateCombo() {
         if (state.combo >= 2) {
             els.combo.hidden = false;
-            els.combo.textContent = `🔥 ${state.combo} COMBO!`;
+            els.combo.textContent = `${state.combo} COMBO 🔥`;
             els.combo.classList.remove('sq-combo-pop');
             void els.combo.offsetWidth;
             els.combo.classList.add('sq-combo-pop');
         } else {
             els.combo.hidden = true;
         }
+        // 3콤보 이상: 카드 테두리에 은은한 오렌지 광채
+        els.overlay.classList.toggle('sq-hot', state.combo >= 3);
     }
 
     function startRoundTimer(onTimeout) {
@@ -590,6 +635,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         `;
         els.cardStage.innerHTML = '';
         els.cardStage.appendChild(wrap);
+        currentWrap = wrap;
         // 다음 프레임에 entering 클래스를 떼어 "deck -> center" 상승 트랜지션을 재생한다.
         requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.remove('sq-card--entering')));
         sound.playSfx('enter');
@@ -613,13 +659,19 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
             }
             updateCombo();
             els.score.textContent = String(state.score);
+            wrap.classList.remove('sq-card--urgent');
+            updateProgressBar();
+            if (success) {
+                burstParticles(wrap);
+                popScore();
+            }
 
             wrap.classList.add('sq-card--flipped');
             const heard = wrap.querySelector('#sq-card-heard');
             if (heard) heard.textContent = state.lastHeard ? `내가 말한 내용: "${state.lastHeard}"` : '';
             const stamp = wrap.querySelector('#sq-card-stamp');
             stamp.hidden = false;
-            stamp.textContent = success ? 'PASS' : 'TRY AGAIN';
+            stamp.textContent = success ? 'PASS!' : 'TRY AGAIN';
             stamp.className = `sq-card-stamp ${success ? 'sq-stamp-pass' : 'sq-stamp-retry'}`;
             sound.playSfx('exit', success);
 
@@ -689,6 +741,8 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         els.countdown.textContent = '';
         els.countdown.className = 'sq-countdown';
         sound.playSfx('complete');
+        els.overlay.classList.remove('sq-hot');
+        updateProgressBar();
         const successCount = state.results.filter((r) => r.success).length;
         const avgMs = state.results.length
             ? Math.round(state.results.reduce((sum, r) => sum + r.elapsed, 0) / state.results.length)
@@ -731,6 +785,9 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         els.pauseBtn.onclick = null;
         els.score.textContent = '0';
         els.combo.hidden = true;
+        els.overlay.classList.remove('sq-hot');
+        currentWrap = null;
+        updateProgressBar();
         els.result.hidden = true;
         els.startScreen.hidden = false;
         els.startVerb.textContent = `${entry.b} — ${entry.k.split('·')[0]}`;

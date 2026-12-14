@@ -582,3 +582,301 @@
         padding: 22px;
     }
 }
+
+/* =====================================================================
+   v13 아케이드 테마 — 딥그린 스포트라이트 테이블 + 게임 카드 덱 + 타격감 연출.
+   위의 기본 규칙을 이 블록에서 덮어쓴다(레이아웃/동작은 그대로, 보이는 것만 바꾼다).
+   ===================================================================== */
+.sq-overlay {
+    /* 동적 툴바가 있는 모바일 브라우저에서도 실제 보이는 높이에 맞춘다(하단 버튼 잘림 방지). */
+    height: 100vh;
+    height: 100dvh;
+    color: #FFFFFF;
+    background:
+        radial-gradient(ellipse 70% 55% at 50% 46%, rgba(255, 255, 255, .13), rgba(255, 255, 255, 0) 70%),
+        radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .07) 1px, transparent 1.4px) 0 0 / 18px 18px,
+        radial-gradient(ellipse 120% 90% at 50% 40%, #0A4F57 0%, #053A41 55%, #022227 100%);
+    overflow: hidden;
+}
+
+/* ---------- 상단 HUD ---------- */
+.sq-topbar {
+    border-bottom: 0;
+    background: linear-gradient(180deg, rgba(2, 34, 39, .65), rgba(2, 34, 39, 0));
+    padding-top: calc(14px + env(safe-area-inset-top, 0px));
+}
+.sq-close,
+.sq-mute {
+    background: rgba(255, 255, 255, .1);
+    color: #FFFFFF;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
+}
+.sq-mute:active { background: rgba(255, 102, 72, .3); }
+.sq-vol-badge { color: #FFFFFF; }
+.sq-progress { color: rgba(255, 255, 255, .72); font-variant-numeric: tabular-nums; }
+.sq-score { color: rgba(255, 255, 255, .72); letter-spacing: .08em; }
+.sq-score strong {
+    display: inline-block;
+    color: #FFB23F;
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 12px rgba(255, 178, 63, .45);
+}
+@keyframes sq-score-pop {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.75) translateY(-3px); color: #FFFFFF; }
+    100% { transform: scale(1); }
+}
+.sq-score-pop { animation: sq-score-pop .5s cubic-bezier(.34, 1.56, .64, 1); }
+
+.sq-combo {
+    background: linear-gradient(135deg, #FF6648, #FF9A3C);
+    box-shadow: 0 4px 14px rgba(255, 102, 72, .45), inset 0 0 0 1px rgba(255, 255, 255, .25);
+    letter-spacing: .02em;
+    white-space: nowrap;
+}
+@keyframes sq-combo-pop {
+    0% { transform: scale(.4) rotate(-8deg); opacity: 0; }
+    55% { transform: scale(1.25) rotate(3deg); opacity: 1; }
+    80% { transform: scale(.95) rotate(-1deg); }
+    100% { transform: scale(1) rotate(0); }
+}
+.sq-combo-pop { animation: sq-combo-pop .45s cubic-bezier(.34, 1.56, .64, 1); }
+
+.sq-hud-progress {
+    position: relative;
+    height: 6px;
+    margin: 0 18px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .12);
+    overflow: hidden;
+    flex: 0 0 auto;
+}
+.sq-hud-progress-fill {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #FF6648, #FFB23F);
+    box-shadow: 0 0 10px rgba(255, 140, 60, .7);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform .5s cubic-bezier(.34, 1.3, .64, 1);
+}
+
+/* ---------- 카운트다운 숫자: 어두운 무대 위에서 잘 보이게 ---------- */
+.sq-countdown { color: #FFFFFF; text-shadow: 0 6px 24px rgba(0, 0, 0, .45); }
+.sq-countdown-accent { color: #FF6648; text-shadow: 0 0 26px rgba(255, 102, 72, .65); }
+
+/* ---------- 카드: 테이블에 내리치는 탄성 + 기울기 ---------- */
+.sq-card {
+    transition: transform .55s cubic-bezier(.22, 1.45, .36, 1);
+    transform: scale(1) rotate(-1.2deg) translate(0, 0);
+}
+.sq-card--entering {
+    transform: scale(.62) rotate(16deg) translate(calc(50vw - 190px), calc(50vh - 140px));
+    transition: none;
+}
+.sq-card:not(.sq-card--entering):not(.sq-card--exit-success):not(.sq-card--exit-retry) .sq-card-inner {
+    animation: sq-card-slam .6s cubic-bezier(.22, 1.2, .36, 1) .28s both;
+}
+@keyframes sq-card-slam {
+    0% { box-shadow: 0 40px 70px rgba(0, 0, 0, .45); }
+    45% { box-shadow: 0 6px 14px rgba(0, 0, 0, .5); }
+    100% { box-shadow: 0 18px 44px rgba(0, 0, 0, .38); }
+}
+.sq-card-inner { box-shadow: 0 18px 44px rgba(0, 0, 0, .38); border-radius: 20px; }
+.sq-card--flipped { transform: scale(1) rotate(0deg); }
+
+.sq-card-front {
+    background:
+        radial-gradient(ellipse 90% 70% at 30% 20%, rgba(255, 255, 255, .1), transparent 60%),
+        linear-gradient(160deg, #0B5660 0%, #053A41 60%, #03292E 100%);
+    box-shadow: inset 0 0 0 2px rgba(255, 102, 72, .55), inset 0 0 0 6px #053A41, inset 0 0 0 7px rgba(255, 102, 72, .35);
+}
+.sq-card-back {
+    border: 0;
+    box-shadow: inset 0 0 0 2px rgba(5, 58, 65, .12);
+}
+
+/* 2초·1초: 오렌지 테두리가 맥박치듯 */
+.sq-card--urgent .sq-card-front { animation: sq-urgent .5s ease-in-out infinite alternate; }
+@keyframes sq-urgent {
+    from { box-shadow: inset 0 0 0 2px rgba(255, 102, 72, .7), 0 0 0 0 rgba(255, 102, 72, 0); }
+    to { box-shadow: inset 0 0 0 4px #FF6648, 0 0 28px 6px rgba(255, 102, 72, .6); }
+}
+.sq-card--urgent { animation: sq-urgent-shake .5s ease-in-out infinite; }
+@keyframes sq-urgent-shake {
+    0%, 100% { translate: 0 0; }
+    25% { translate: -1.5px 0; }
+    75% { translate: 1.5px 0; }
+}
+
+/* 3콤보 이상: 카드 주변에 은은한 오렌지 광채 */
+.sq-hot .sq-card-inner {
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .38), 0 0 0 2px rgba(255, 140, 60, .55), 0 0 34px 6px rgba(255, 120, 60, .35);
+    animation: sq-hot-glow 1.6s ease-in-out infinite alternate;
+}
+@keyframes sq-hot-glow {
+    from { filter: drop-shadow(0 0 0 rgba(255, 120, 60, 0)); }
+    to { filter: drop-shadow(0 0 14px rgba(255, 120, 60, .45)); }
+}
+
+/* ---------- 도장: 쾅 ---------- */
+.sq-card-stamp {
+    top: 20px;
+    right: 20px;
+    padding: 10px 20px;
+    border-width: 4px;
+    border-radius: 12px;
+    font-size: 26px;
+    letter-spacing: .08em;
+    animation: sq-stamp-slam .42s cubic-bezier(.2, 1.6, .4, 1);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, .7);
+}
+@keyframes sq-stamp-slam {
+    0% { transform: rotate(-14deg) scale(2.6); opacity: 0; }
+    55% { transform: rotate(-8deg) scale(.88); opacity: 1; }
+    75% { transform: rotate(-9deg) scale(1.06); }
+    100% { transform: rotate(-8deg) scale(1); }
+}
+.sq-stamp-pass {
+    color: #12805A;
+    background: rgba(255, 255, 255, .92);
+    border-color: #12805A;
+    text-shadow: 2px 2px 0 rgba(255, 102, 72, .35);
+}
+.sq-stamp-retry { background: rgba(255, 255, 255, .92); }
+
+/* ---------- 파티클 ---------- */
+.sq-particles {
+    position: absolute;
+    top: 46px;
+    right: 80px;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    z-index: 4;
+}
+.sq-particles span {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    box-shadow: 0 0 8px currentColor;
+    animation: sq-particle .8s cubic-bezier(.15, .7, .3, 1) var(--delay) both;
+}
+@keyframes sq-particle {
+    0% { transform: translate(0, 0) scale(1.2); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; }
+}
+
+/* ---------- 남은 카드 덱: 딥그린 + 오렌지 더블 라인 + DAYNIZE 패턴의 카드 뒷면 ---------- */
+.sq-deck-ghost {
+    border: 0;
+    border-radius: 12px;
+    background:
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, .045) 0 6px, transparent 6px 12px),
+        linear-gradient(160deg, #0B5660, #053A41 60%, #03292E);
+    box-shadow:
+        inset 0 0 0 3px #053A41,
+        inset 0 0 0 5px #FF6648,
+        inset 0 0 0 8px #053A41,
+        inset 0 0 0 9px rgba(255, 102, 72, .7),
+        0 6px 16px rgba(0, 0, 0, .4);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+}
+.sq-deck-logo {
+    font-weight: 900;
+    font-size: 15px;
+    letter-spacing: .18em;
+    color: #FF6648;
+    transform: rotate(-90deg);
+    text-shadow: 0 0 10px rgba(255, 102, 72, .35);
+    opacity: .9;
+}
+.sq-deck-ghost::before {
+    content: 'DAYNIZE DAYNIZE DAYNIZE DAYNIZE DAYNIZE DAYNIZE DAYNIZE DAYNIZE DAYNIZE DAYNIZE DAYNIZE DAYNIZE';
+    position: absolute;
+    inset: 12px;
+    font-size: 7px;
+    font-weight: 800;
+    line-height: 13px;
+    letter-spacing: .3em;
+    color: rgba(255, 255, 255, .06);
+    word-break: break-all;
+    overflow: hidden;
+}
+.sq-deck-count {
+    background: #FF6648;
+    color: #FFFFFF;
+    box-shadow: 0 4px 12px rgba(255, 102, 72, .45);
+}
+
+/* ---------- 하단 컨트롤: 절대 화면 밖으로 밀려나지 않게 ---------- */
+.sq-answer-row {
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    row-gap: 8px;
+    border-top: 0;
+    background: linear-gradient(0deg, rgba(2, 34, 39, .75), rgba(2, 34, 39, 0));
+    padding: 14px 18px calc(24px + env(safe-area-inset-bottom, 0px));
+    /* 덱(우측 하단)이 버튼 위를 덮지 않도록 컨트롤 바를 덱보다 위 레이어에 둔다 */
+    z-index: 3;
+}
+.sq-transcript {
+    min-width: 0;
+    flex: 1 1 140px;
+    color: rgba(255, 255, 255, .8);
+}
+.sq-review-countdown { color: rgba(255, 255, 255, .75); }
+.sq-pause-btn,
+.sq-manual-btn {
+    border-color: rgba(255, 255, 255, .55);
+    background: rgba(255, 255, 255, .08);
+    color: #FFFFFF;
+    white-space: nowrap;
+    min-height: 40px;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+.sq-pause-btn:active,
+.sq-manual-btn:active { transform: scale(.95); background: rgba(255, 102, 72, .35); }
+
+/* ---------- 시작/결과 화면 ---------- */
+.sq-start-screen,
+.sq-result {
+    background:
+        radial-gradient(ellipse 70% 55% at 50% 45%, rgba(255, 255, 255, .1), transparent 70%),
+        radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .07) 1px, transparent 1.4px) 0 0 / 18px 18px,
+        radial-gradient(ellipse 120% 90% at 50% 40%, #0A4F57 0%, #053A41 55%, #022227 100%);
+}
+.sq-start-verb { color: #FFFFFF; }
+.sq-start-desc { color: rgba(255, 255, 255, .75); }
+.sq-start-btn { animation: sq-start-breathe 1.8s ease-in-out infinite; }
+@keyframes sq-start-breathe {
+    0%, 100% { box-shadow: 0 10px 24px rgba(255, 102, 72, .35); }
+    50% { box-shadow: 0 10px 34px rgba(255, 102, 72, .65); }
+}
+.sq-result-stars { color: #FFB23F; text-shadow: 0 0 22px rgba(255, 178, 63, .5); }
+.sq-result-summary { color: #FFFFFF; }
+.sq-result-retry { background: transparent; color: #FFFFFF; border-color: rgba(255, 255, 255, .6); }
+.sq-result-next { background: #FF6648; }
+
+@media (max-width: 560px) {
+    .sq-hud-progress { margin: 0 12px; }
+    .sq-answer-row { padding: 10px 12px calc(24px + env(safe-area-inset-bottom, 0px)); }
+    .sq-deck-logo { font-size: 11px; }
+    .sq-card-stamp { font-size: 22px; padding: 8px 16px; }
+    .sq-particles { right: 64px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sq-card--urgent,
+    .sq-card--urgent .sq-card-front,
+    .sq-hot .sq-card-inner,
+    .sq-start-btn { animation: none; }
+}
