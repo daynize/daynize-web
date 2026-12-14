@@ -23,102 +23,123 @@ function compose(cho, jungCh, jongCh) {
     return String.fromCodePoint(0xac00 + (cho * JUNG_COUNT + jung) * JONG_COUNT + jong);
 }
 
-// ㄷ 불규칙(듣다·깨닫다 등 폐쇄 목록)만 예외로 둔다. 그 외에는 모두 규칙 활용으로 처리한다.
-const DIEUT_IRREGULAR_STEMS = new Set(['듣', '깨닫']);
-function isDieutIrregular(stem) {
-    const last = stem.slice(-1);
-    // "실수를 깨닫"처럼 앞에 목적어가 붙은 어간도 있으므로 끝부분 일치로 본다.
-    if (![...DIEUT_IRREGULAR_STEMS].some((d) => stem.endsWith(d))) return false;
-    const d = decompose(last);
-    return !!d && JONG[d.jong] === 'ㄷ';
-}
-function dieutFix(stem) {
-    if (!isDieutIrregular(stem)) return stem;
-    const last = stem.slice(-1);
-    const d = decompose(last);
-    return stem.slice(0, -1) + compose(d.cho, JUNG[d.jung], 'ㄹ');
-}
+// ---------- 불규칙 활용 판별 ----------
+// 어간("작은 사업을 운영하", "케이크를 굽")의 마지막 음절로 판별한다. ㅂ은 대부분 불규칙이라
+// 규칙 쪽을 예외 목록으로, ㄷ·ㅅ은 불규칙이 소수라 불규칙 쪽을 목록으로 둔다.
+const B_REGULAR = new Set(['잡', '입', '접', '좁', '뽑', '씹', '업', '집', '굽히', '뵙']);
+const D_IRREGULAR_ENDINGS = ['듣', '걷', '싣', '깨닫', '묻', '긷', '붇', '일컫'];
+const S_IRREGULAR = new Set(['짓', '낫', '붓', '잇', '젓', '긋']);
+const REU_AS_EU = new Set(['따', '치', '들']); // 따르다·치르다·들르다는 르 불규칙이 아니라 으 탈락
 
-// 아/어 계열 축약이 일어나는 모음만 명시. 그 외(ㅐ,ㅔ,ㅘ 등)는 안전하게 새 음절로 붙인다.
-const CONTRACT_MAP = { 'ㅏ': 'ㅏ', 'ㅓ': 'ㅓ', 'ㅗ': 'ㅘ', 'ㅜ': 'ㅝ', 'ㅣ': 'ㅕ', 'ㅡ': 'ㅓ', 'ㅕ': 'ㅕ' };
-
-/** 어간에 -아/어를 붙인 현재형(연결형)을 돌려준다. '하다' 어미는 '해'로 특수 처리한다. */
-export function infinitiveForm(rawStem) {
-    const stem = dieutFix(rawStem);
+function lastSyllables(stem) {
     const chars = [...stem];
     const last = chars[chars.length - 1];
-    const d = decompose(last);
+    const prev = chars.length > 1 ? chars[chars.length - 2] : null;
+    return { chars, last, prev, d: decompose(last), pd: prev ? decompose(prev) : null };
+}
+function isBright(jungCh) { return jungCh === 'ㅏ' || jungCh === 'ㅗ'; }
+
+/** 'b' | 'd' | 's' | 'reu' | 'eu' | null */
+export function irregularType(stem) {
+    const { last, prev, d, pd } = lastSyllables(stem);
+    if (!d) return null;
+    const jong = JONG[d.jong];
+    if (jong === 'ㅂ' && !B_REGULAR.has(last)) return 'b';
+    if (jong === 'ㄷ' && D_IRREGULAR_ENDINGS.some((e) => stem.endsWith(e))) return 'd';
+    if (jong === 'ㅅ' && S_IRREGULAR.has(last)) return 's';
+    if (d.jong === 0 && JUNG[d.jung] === 'ㅡ') {
+        if (last === '르' && pd && !REU_AS_EU.has(prev)) return 'reu';
+        return 'eu';
+    }
+    return null;
+}
+// 하위 호환: 예전 이름을 쓰던 곳을 위해 남겨 둔다.
+function isDieutIrregular(stem) { return irregularType(stem) === 'd'; }
+
+// 아/어 계열 축약이 일어나는 모음만 명시. 그 외(ㅐ,ㅔ,ㅘ 등)는 안전하게 새 음절로 붙인다.
+const CONTRACT_MAP = { 'ㅏ': 'ㅏ', 'ㅓ': 'ㅓ', 'ㅗ': 'ㅘ', 'ㅜ': 'ㅝ', 'ㅣ': 'ㅕ', 'ㅕ': 'ㅕ' };
+
+/** 어간에 -아/어를 붙인 연결형(굽→구워, 걷→걸어, 짓→지어, 부르→불러, 바쁘→바빠, 하→해). */
+export function infinitiveForm(stem) {
+    const { chars, last, d, pd } = lastSyllables(stem);
     if (!d) return stem + '어';
+    const head = chars.slice(0, -1).join('');
     const jungCh = JUNG[d.jung];
-    if (d.jong !== 0) {
-        const suffix = (jungCh === 'ㅏ' || jungCh === 'ㅗ') ? '아' : '어';
-        return stem + suffix;
+    const bare = compose(d.cho, jungCh, '');
+    switch (irregularType(stem)) {
+        case 'b': return head + bare + ((last === '돕' || last === '곱') ? '와' : '워');
+        case 'd': return head + compose(d.cho, jungCh, 'ㄹ') + (isBright(jungCh) ? '아' : '어');
+        case 's': return head + bare + (isBright(jungCh) ? '아' : '어');
+        case 'reu': {
+            const bright = isBright(JUNG[pd.jung]);
+            return chars.slice(0, -2).join('') + compose(pd.cho, JUNG[pd.jung], 'ㄹ') + (bright ? '라' : '러');
+        }
+        case 'eu': {
+            const bright = pd ? isBright(JUNG[pd.jung]) : false;
+            return head + compose(d.cho, bright ? 'ㅏ' : 'ㅓ', '');
+        }
+        default: break;
     }
-    if (d.cho === CHO_HIEUT && jungCh === 'ㅏ') {
-        chars[chars.length - 1] = compose(d.cho, 'ㅐ', '');
-        return chars.join('');
-    }
+    if (d.jong !== 0) return stem + (isBright(jungCh) ? '아' : '어');
+    if (d.cho === CHO_HIEUT && jungCh === 'ㅏ') return head + compose(d.cho, 'ㅐ', '');
     const target = CONTRACT_MAP[jungCh];
-    if (!target) {
-        const suffix = (jungCh === 'ㅏ' || jungCh === 'ㅗ') ? '아' : '어';
-        return stem + suffix;
-    }
-    chars[chars.length - 1] = compose(d.cho, target, '');
-    return chars.join('');
+    if (!target) return stem + (isBright(jungCh) ? '아' : '어');
+    return head + compose(d.cho, target, '');
 }
 
-/** 과거형(-았/었)을 붙인다. 현재형(연결형)의 마지막 음절에 받침 ㅆ을 더해 만든다. */
-export function pastStem(rawStem) {
-    const inf = infinitiveForm(rawStem);
+/** 과거형(-았/었): 연결형의 마지막 음절에 받침 ㅆ을 더한다(구워→구웠, 불러→불렀). */
+export function pastStem(stem) {
+    const inf = infinitiveForm(stem);
     const chars = [...inf];
-    const last = chars[chars.length - 1];
-    const d = decompose(last);
-    if (!d) return inf + '어';
+    const d = decompose(chars[chars.length - 1]);
+    if (!d) return inf + '었';
     chars[chars.length - 1] = compose(d.cho, JUNG[d.jung], 'ㅆ');
     return chars.join('');
 }
 
-/** -(으)ㄹ/을 계열 어미. ㄹ 받침은 그대로 두고, 받침 없음은 ㄹ을 더하고, 그 외 받침은 '을'을 붙인다.
- *  ㄷ 불규칙으로 바뀐 ㄹ(듣다→들-)은 원래 받침이 ㄷ이었으므로 '을'을 그대로 붙인다(들을 거야, O / 들 거야, X). */
+/** 모음(으)로 시작하는 어미 앞의 어간 모양: ㅂ→우(구우), ㄷ→ㄹ(걸), ㅅ 탈락(지). 그 외엔 그대로.
+ *  두 번째 값은 "받침이 남아 '으'를 붙여야 하는가". */
+function stemBeforeEu(stem) {
+    const { chars, d } = lastSyllables(stem);
+    const head = chars.slice(0, -1).join('');
+    const type = irregularType(stem);
+    if (type === 'b') return [head + compose(d.cho, JUNG[d.jung], '') + '우', false];
+    if (type === 'd') return [head + compose(d.cho, JUNG[d.jung], 'ㄹ'), true];
+    if (type === 's') return [head + compose(d.cho, JUNG[d.jung], ''), true];
+    return [stem, null];
+}
+
+/** -(으)ㄹ 계열 어미(굽→구울 뻔, 걷→걸을 뻔, 짓→지을 뻔, 만들→만들 뻔, 가→갈 뻔). */
 export function withRieulOrEul(rawStem, consonantSuffix, vowelSuffix) {
-    const irregular = isDieutIrregular(rawStem);
-    const stem = dieutFix(rawStem);
-    const chars = [...stem];
-    const last = chars[chars.length - 1];
-    const d = decompose(last);
+    const [stem, needsEu] = stemBeforeEu(rawStem);
+    if (needsEu === true) return stem + consonantSuffix;
+    const { chars, d } = lastSyllables(stem);
     if (!d) return stem + consonantSuffix;
     if (d.jong === 0) {
         chars[chars.length - 1] = compose(d.cho, JUNG[d.jung], 'ㄹ');
         return chars.join('') + vowelSuffix;
     }
-    if (JONG[d.jong] === 'ㄹ' && !irregular) return stem + vowelSuffix;
+    if (JONG[d.jong] === 'ㄹ') return stem + vowelSuffix;
     return stem + consonantSuffix;
 }
 
-/** -는(관형형). ㄹ 받침은 떨어진다. ㄷ 불규칙은 -는 앞에서는 바뀌지 않으므로(듣는, O) dieutFix를 적용하지 않는다. */
-export function neunForm(rawStem) {
-    const stem = rawStem;
-    const chars = [...stem];
-    const last = chars[chars.length - 1];
-    const d = decompose(last);
-    if (!d) return stem + '는';
-    if (JONG[d.jong] === 'ㄹ') {
+/** -는(관형형). ㄹ 받침은 떨어진다. 불규칙 동사는 -는 앞에서 바뀌지 않는다(굽는, 듣는, 짓는). */
+export function neunForm(stem) {
+    const { chars, d } = lastSyllables(stem);
+    if (d && JONG[d.jong] === 'ㄹ') {
         chars[chars.length - 1] = compose(d.cho, JUNG[d.jung], '');
         return chars.join('') + '는';
     }
     return stem + '는';
 }
 
-/** -ㄴ/은(과거 관형형, 경험 표현에 사용). ㄹ 받침은 ㄴ으로 바뀐다.
- *  ㄷ 불규칙으로 바뀐 ㄹ(듣다→들-)은 원래 받침이 ㄷ이었으므로 '은'을 그대로 붙인다(들은 적 있어, O / 든 적 있어, X). */
+/** -(으)ㄴ(과거 관형형): 굽→구운, 걷→걸은, 짓→지은, 만들→만든, 가→간. */
 export function nEunForm(rawStem) {
-    const irregular = isDieutIrregular(rawStem);
-    const stem = dieutFix(rawStem);
-    const chars = [...stem];
-    const last = chars[chars.length - 1];
-    const d = decompose(last);
+    const [stem, needsEu] = stemBeforeEu(rawStem);
+    if (needsEu === true) return stem + '은';
+    const { chars, d } = lastSyllables(stem);
     if (!d) return stem + '은';
-    if (d.jong === 0 || (JONG[d.jong] === 'ㄹ' && !irregular)) {
+    if (d.jong === 0 || JONG[d.jong] === 'ㄹ') {
         chars[chars.length - 1] = compose(d.cho, JUNG[d.jung], 'ㄴ');
         return chars.join('');
     }
@@ -137,6 +158,16 @@ function toGaSubject(subjectKo) {
     return subjectKo === '나는' ? '내가' : '그가';
 }
 
+// 과거형 발음 안내: 검색한 동사의 실제 과거형을 보고 -ed가 [t]/[d]/[ɪd] 중 무엇인지 알려준다.
+function pastTenseLiaison(f) {
+    const [base, , past] = f;
+    const regular = past === `${base}d` || past === `${base}ed` || /ied$/.test(past) || past === `${base}${base.slice(-1)}ed`;
+    if (!regular) return `"${past}"는 -ed가 붙지 않는 불규칙 과거형이라, 원형 ${base}와 소리가 다른 점을 통째로 기억해 말해요.`;
+    if (/[td]$/.test(base.replace(/e$/, ''))) return `"${past}"처럼 원형이 t/d 소리로 끝나면 -ed가 "이드"로 한 음절 더 붙어요.`;
+    if (/(?:p|k|s|sh|ch|f|x|ce|ke|pe|se)$/.test(base)) return `"${past}"의 -ed는 앞소리가 무성음이라 "트"처럼 짧고 약하게 끝나요.`;
+    return `"${past}"의 -ed는 앞소리가 유성음이라 "드"처럼 약하게, 거의 삼키듯 끝나요.`;
+}
+
 // ---------- 19가지 한국어 말끝 패턴 ----------
 // forms = [base, 3인칭단수, 과거, 과거분사, -ing]
 export const PATTERN_GROUPS = [
@@ -151,35 +182,35 @@ export const PATTERNS = [
         id: 1, group: 1, koLabel: '지금 ~하고 있어', grammarTag: '현재진행: is/are + V-ing',
         ko: (stem) => `${stem}고 있어.`,
         en: (f) => [{ t: 'engine', v: 'is' }, { t: 'verb', v: f[4] }],
-        liaison: '"is/are"는 뒤 동사와 끊지 않고 한 덩어리로 이어 말하고, -ing의 g는 거의 들리지 않게 "-잉"으로 가볍게 끝내요.',
+        liaison: (f) => `"is ${f[4]}"는 is의 z를 ${f[4]}에 바로 붙여 한 덩어리로 말하고, -ing의 g는 거의 들리지 않게 "-잉"으로 가볍게 끝내요.`,
         nuance: '바로 지금, 눈앞에서 벌어지고 있는 일을 말할 때 씁니다.',
     },
     {
         id: 2, group: 1, koLabel: '~했다', grammarTag: '단순과거: V-past',
         ko: (stem) => `${pastStem(stem)}다.`,
         en: (f) => [{ t: 'verb', v: f[2] }],
-        liaison: '규칙동사의 -ed는 앞소리가 무성음(k,p,s 등)이면 "트", 유성음이면 "드"처럼 약하게 들려요.',
+        liaison: (f) => pastTenseLiaison(f),
         nuance: '이미 끝난 과거의 한 사건을 담담하게 말할 때 씁니다.',
     },
     {
         id: 3, group: 1, koLabel: '예전부터 ~해 왔어 / 해본 적 있어', grammarTag: '현재완료: has/have + V-pp',
         ko: (stem) => `${nEunForm(stem)} 적 있어.`,
         en: (f) => [{ t: 'engine', v: 'has' }, { t: 'verb', v: f[3] }],
-        liaison: '"has gotten"은 "해즈 가튼"이 아니라 has의 끝소리가 뒤로 붙어 "해즈가른"처럼 들려요.',
+        liaison: (f) => `"has ${f[3]}"에서 has는 힘을 빼 "(해)즈"처럼 짧게 줄이고, 끝소리 z를 ${f[3]}에 바로 붙여 한 덩어리로 말해요.`,
         nuance: '과거부터 지금까지 쌓인 경험이나 상태를 말할 때 씁니다.',
     },
     {
         id: 4, group: 1, koLabel: '~할 거야', grammarTag: '계획/의지: will / be going to + V',
         ko: (stem) => `${withRieulOrEul(stem, '을 거야', ' 거야')}.`,
         en: (f) => [{ t: 'engine', v: 'will' }, { t: 'verb', v: f[0] }],
-        liaison: '"will"은 "윌"을 또렷이 하기보다 짧게 "월/을"처럼 줄여 뒤 동사에 바로 붙여 말해요. 대화에선 I\'ll(아일)로 더 자주 줄여요.',
+        liaison: (f) => `"will ${f[0]}"에서 will은 짧게 "월/을"처럼 줄여 ${f[0]}에 바로 붙이고, 강세는 ${f[0]}에 둬요. 대화에선 I'll(아일)로 더 자주 줄여요.`,
         nuance: '앞으로 할 일이나 확실한 계획을 말할 때 씁니다.',
     },
     {
         id: 5, group: 2, koLabel: '~할 수 있어', grammarTag: '능력/가능: can + V',
         ko: (stem) => `${withRieulOrEul(stem, '을 수 있어', ' 수 있어')}.`,
         en: (f) => [{ t: 'engine', v: 'can' }, { t: 'verb', v: f[0] }],
-        liaison: '평서문의 can은 힘을 빼고 "큰/컨"처럼 짧게 줄여 뒤 동사에 붙여요. 강세는 can이 아니라 뒤의 동사에 둬요.',
+        liaison: (f) => `평서문의 can은 힘을 빼고 "큰/컨"처럼 짧게 줄여 "can ${f[0]}"을 한 덩어리로 말해요. 강세는 can이 아니라 ${f[0]}에 둬요.`,
         nuance: '지금 가진 능력이나 가능성을 말할 때 씁니다.',
     },
     {
@@ -207,7 +238,7 @@ export const PATTERNS = [
         id: 9, group: 3, koLabel: '~할지도 몰라 [50%]', grammarTag: '현재/미래 추측: may/might + V',
         ko: (stem) => `${withRieulOrEul(stem, '을지도 몰라', '지도 몰라')}.`,
         en: (f) => [{ t: 'engine', v: 'might' }, { t: 'verb', v: f[0] }],
-        liaison: '"might"의 끝 t는 뒤에 자음이 오면 거의 소리 나지 않고 "마잇"처럼 짧게 끊긴 뒤 바로 동사로 넘어가요.',
+        liaison: (f) => `"might ${f[0]}"에서 might의 끝 t는 거의 소리 내지 않고 "마잇"처럼 짧게 끊은 뒤 바로 ${f[0]}로 넘어가요.`,
         nuance: '절반 정도의 확신으로 미래를 추측할 때 씁니다.',
     },
     {
@@ -276,7 +307,7 @@ export const PATTERNS = [
         koSubject: toGaSubject,
         ko: (stem) => `${withRieulOrEul(stem, '을 뻔했어', ' 뻔했어')}.`,
         en: (f) => [{ t: 'engine', v: 'almost' }, { t: 'verb', v: f[2] }],
-        liaison: '"almost"는 "올모스트"를 또박또박 말하지 않고 끝 t를 거의 삼켜 "올모스"처럼 짧게 말한 뒤 과거형 동사로 바로 이어요.',
+        liaison: (f) => `"almost"의 끝 t는 거의 삼키듯 "올모스"로 짧게 끝내고, 강세는 과거형 ${f[2]}에 실어 "almost ${f[2]}"를 한 호흡에 말해요.`,
         nuance: '하마터면 그렇게 될 뻔했던 아찔한 순간을 돌아보며 가슴을 쓸어내릴 때 씁니다.',
     },
     {
@@ -538,13 +569,21 @@ export function buildSentence(entry, pattern, subjectKo = '그는', subjectEn = 
     const enParts = pattern.buildEn
         ? pattern.buildEn(entry.f, subjectEn, completion)
         : [{ t: 'subject', v: `${subjectEn} ` }, ...pattern.en(entry.f), { t: 'plain', v: `${completion}.` }];
+    // 완성어(c)가 비어 있는 동사(외부 사전 동사 등)는 마침표/물음표만 남은 조각이 생기는데, 화면에서
+    // 조각들을 공백으로 이어 붙이면 "He is baking ."이 된다 — 그 문장부호를 앞 조각 끝에 직접 붙인다.
+    const tail = enParts[enParts.length - 1];
+    if (enParts.length > 1 && tail.t === 'plain' && /^\s*[.?]$/.test(tail.v)) {
+        enParts.pop();
+        const prev = enParts[enParts.length - 1];
+        enParts[enParts.length - 1] = { ...prev, v: prev.v.trimEnd() + tail.v.trim() };
+    }
     const resolvedSubjectKo = pattern.koSubject ? pattern.koSubject(subjectKo) : subjectKo;
     const koQualifier = pattern.koQualifier || '';
     return {
         koPrefix: `${koQualifier}${resolvedSubjectKo} `,
         koEnding,
         enParts,
-        liaison: pattern.liaison,
+        liaison: typeof pattern.liaison === 'function' ? pattern.liaison(entry.f) : pattern.liaison,
         nuance: pattern.nuance,
     };
 }
@@ -726,6 +765,23 @@ export const EXTRA_KO_MEANINGS = {
     struggle: '애쓰다·고군분투하다', suggest: '제안하다', surprise: '놀라게 하다',
     survive: '살아남다', tolerate: '참다·용인하다', warn: '경고하다',
     worry: '걱정하다', hire: '고용하다', fire: '해고하다', cancel: '취소하다',
+    bake: '굽다', cook: '요리하다', dance: '춤추다', paint: '칠하다·그리다', climb: '오르다·등반하다',
+    ski: '스키를 타다', wash: '씻다·빨다', clean: '청소하다', fix: '고치다', travel: '여행하다',
+    study: '공부하다', jog: '조깅하다', order: '주문하다', borrow: '빌리다',
+};
+
+// 자주 검색되는 외부 동사에도 내장 동사처럼 영어 완성어(c)와 그와 호응하는 한국어 구절(ck)을 붙인다.
+export const EXTRA_EXAMPLES = {
+    bake: ['a cake', '케이크를 굽다'], cook: ['dinner for his family', '가족을 위해 저녁을 요리하다'],
+    dance: ['at the party', '파티에서 춤추다'], paint: ['the wall', '벽을 칠하다'],
+    climb: ['the mountain', '그 산을 오르다'], ski: ['every winter', '겨울마다 스키를 타다'],
+    wash: ['the dishes', '설거지하다'], clean: ['his room', '방을 청소하다'],
+    fix: ['the printer', '프린터를 고치다'], travel: ['abroad', '해외로 여행하다'],
+    study: ['for the exam', '시험공부를 하다'], jog: ['in the park', '공원에서 조깅하다'],
+    order: ['a pizza', '피자를 주문하다'], borrow: ['some money', '돈을 좀 빌리다'],
+    celebrate: ['his birthday', '생일을 축하하다'], apologize: ['for the delay', '늦어서 사과하다'],
+    cancel: ['the meeting', '회의를 취소하다'], hire: ['a new assistant', '새 비서를 고용하다'],
+    invite: ['a few friends', '친구 몇 명을 초대하다'], postpone: ['the trip', '여행을 미루다'],
 };
 
 /** 외부 사전에서 가져온 동사를 16종 변형 엔진에 바로 연결하기 위한 합성 entry.
@@ -742,5 +798,6 @@ export function buildExternalEntry(base, koreanMeaning) {
         : curated || (koreanMeaning && koreanMeaning.trim() ? koreanMeaning.trim() : `${lower}하다`);
     // 목적어('그것을'/'it')를 억지로 붙이지 않는다 — 모든 동사가 자동사/타동사인지
     // 알 수 없으므로, 어떤 동사에도 안전한 '주어+동사'만으로 16가지 패턴을 조립한다.
-    return { b: lower, f: conjugateEnglishVerb(lower), k, c: '' };
+    const [c, ck] = known ? [known.c, known.ck] : (EXTRA_EXAMPLES[lower] || ['', undefined]);
+    return { b: lower, f: conjugateEnglishVerb(lower), k, c, ...(ck ? { ck } : {}) };
 }
