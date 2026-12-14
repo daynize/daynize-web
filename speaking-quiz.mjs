@@ -2,9 +2,8 @@
 // verb-dictionary-page.js가 이 모듈을 불러와 전용 오버레이로만 띄운다.
 import { PATTERNS, buildFirstPersonSentence } from './verb-dictionary-data.mjs';
 
-const ROUND_SECONDS = 5.0;
-const EXIT_SUCCESS_MS = 1000;
-const EXIT_RETRY_MS = 1200;
+const ROUND_SECONDS = 5; // 앞면: 돌출형 카운트다운(5->1)이 흐르는 구간
+const REVIEW_SECONDS = 3; // 뒷면: 정답/설명을 보여주는 차분한 리뷰 구간(일시정지 가능)
 const RISE_DELAY_MS = 200; // 카드 안착 후 마이크 자동 오픈까지의 딜레이
 const MUTE_KEY = 'daynize.speakingQuiz.muted';
 const GUEST_STARS_KEY = 'daynize.speakingQuiz.guestStars';
@@ -97,9 +96,14 @@ function buildCard(entry, pattern) {
     };
 }
 
-// ---------- 짧은 "종이 스치는" 효과음을 WebAudio로 즉석 합성 ----------
+// ---------- 효과음 전체를 WebAudio로 즉석 합성 ----------
+// 모든 소리가 예외 없이 masterGain 하나를 거쳐 나가게 해서, 음소거/볼륨 토글 한 번으로
+// 카드 등장("쉭")/초침("틱")/플립·판정음/완주 효과음이 전부 같이 커지고 줄어든다 —
+// 이전처럼 함수마다 제각각 muted를 검사해 destination에 직접 연결하면, 어느 하나를
+// 깜빡 빠뜨렸을 때 그 소리만 음소거를 따르지 않는 문제가 생긴다.
 function createSoundEngine() {
     let ctx = null;
+    let masterGain = null;
     let muted = false;
     try { muted = localStorage.getItem(MUTE_KEY) === 'true'; } catch { /* storage may be unavailable */ }
 
@@ -108,13 +112,18 @@ function createSoundEngine() {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return null;
         ctx = new AudioCtx();
+        masterGain = ctx.createGain();
+        masterGain.gain.value = muted ? 0 : 1;
+        masterGain.connect(ctx.destination);
         return ctx;
     }
+    function resumeIfNeeded(audioCtx) {
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
     function playShhhk() {
-        if (muted) return;
         const audioCtx = ensureContext();
         if (!audioCtx) return;
-        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        resumeIfNeeded(audioCtx);
         const duration = 0.18;
         const bufferSize = Math.floor(audioCtx.sampleRate * duration);
         const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
@@ -128,15 +137,14 @@ function createSoundEngine() {
         const gain = audioCtx.createGain();
         gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-        noise.connect(filter).connect(gain).connect(audioCtx.destination);
+        noise.connect(filter).connect(gain).connect(masterGain);
         noise.start();
         noise.stop(audioCtx.currentTime + duration);
     }
     function playTick() {
-        if (muted) return;
         const audioCtx = ensureContext();
         if (!audioCtx) return;
-        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        resumeIfNeeded(audioCtx);
         const t0 = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
         osc.type = 'square';
@@ -144,19 +152,93 @@ function createSoundEngine() {
         const gain = audioCtx.createGain();
         gain.gain.setValueAtTime(0.12, t0);
         gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.06);
-        osc.connect(gain).connect(audioCtx.destination);
+        osc.connect(gain).connect(masterGain);
         osc.start(t0);
         osc.stop(t0 + 0.06);
+    }
+    /** 카드 플립 판정음 — 정답(success)은 짧은 상승 2음, 오답/시간초과는 낮은 1음. */
+    function playFlip(success) {
+        const audioCtx = ensureContext();
+        if (!audioCtx) return;
+        resumeIfNeeded(audioCtx);
+        const t0 = audioCtx.currentTime;
+        const notes = success ? [523.25, 659.25] : [293.66];
+        const step = 0.09;
+        notes.forEach((freq, i) => {
+            const t = t0 + i * step;
+            const osc = audioCtx.createOscillator();
+            osc.type = success ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(freq, t);
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.18, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+            osc.connect(gain).connect(masterGain);
+            osc.start(t);
+            osc.stop(t + 0.22);
+        });
+    }
+    /** 17장 완주 결과 모달 등장 효과음 — 짧은 3음 상승 팡파르. */
+    function playComplete() {
+        const audioCtx = ensureContext();
+        if (!audioCtx) return;
+        resumeIfNeeded(audioCtx);
+        const t0 = audioCtx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const t = t0 + i * 0.1;
+            const osc = audioCtx.createOscillator();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, t);
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.2, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+            osc.connect(gain).connect(masterGain);
+            osc.start(t);
+            osc.stop(t + 0.4);
+        });
     }
     return {
         init: ensureContext,
         playShhhk,
         playTick,
+        playFlip,
+        playComplete,
         get muted() { return muted; },
         setMuted(value) {
             muted = !!value;
             try { localStorage.setItem(MUTE_KEY, String(muted)); } catch { /* storage may be unavailable */ }
+            if (masterGain) masterGain.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.01);
         },
+    };
+}
+
+// ---------- 일시정지/재개가 가능한 1초 단위 카운트다운 ----------
+function createPausableCountdown(totalSeconds, { onTick, onDone }) {
+    let remaining = totalSeconds;
+    let handle = null;
+    let paused = false;
+    function tick() {
+        remaining -= 1;
+        onTick?.(remaining);
+        if (remaining <= 0) {
+            stop();
+            onDone?.();
+        }
+    }
+    function start() {
+        if (handle) return;
+        paused = false;
+        handle = setInterval(tick, 1000);
+    }
+    function stop() {
+        if (handle) { clearInterval(handle); handle = null; }
+    }
+    return {
+        start,
+        stop,
+        pause() { paused = true; stop(); },
+        resume() { if (paused) start(); },
+        get paused() { return paused; },
+        get remaining() { return remaining; },
     };
 }
 
@@ -246,6 +328,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
                 <button type="button" class="sq-mute" id="sq-mute" aria-pressed="false" aria-label="효과음 끄기">🔊</button>
             </div>
             <div class="sq-stage">
+                <div class="sq-countdown" id="sq-countdown" aria-hidden="true"></div>
                 <div class="sq-deck" id="sq-deck" aria-hidden="true"></div>
                 <div class="sq-deck-count" id="sq-deck-count">남은 카드 17장</div>
                 <div class="sq-card-stage" id="sq-card-stage"></div>
@@ -256,7 +339,8 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
                     <span class="sq-mic-dot"></span>
                 </div>
                 <div class="sq-transcript" id="sq-transcript" aria-live="polite"></div>
-                <div class="sq-timer"><div class="sq-timer-fill" id="sq-timer-fill"></div></div>
+                <span class="sq-review-countdown" id="sq-review-countdown" hidden></span>
+                <button type="button" class="sq-pause-btn" id="sq-pause-btn" hidden>⏸ 일시정지</button>
                 <button type="button" class="sq-manual-btn" id="sq-manual-btn">정답 확인 / 패스</button>
             </div>
             <div class="sq-start-screen" id="sq-start-screen">
@@ -281,7 +365,9 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         cardStage: root.querySelector('#sq-card-stage'),
         mic: root.querySelector('#sq-mic'),
         transcript: root.querySelector('#sq-transcript'),
-        timerFill: root.querySelector('#sq-timer-fill'),
+        countdown: root.querySelector('#sq-countdown'),
+        reviewCountdown: root.querySelector('#sq-review-countdown'),
+        pauseBtn: root.querySelector('#sq-pause-btn'),
         manualBtn: root.querySelector('#sq-manual-btn'),
         startScreen: root.querySelector('#sq-start-screen'),
         startVerb: root.querySelector('#sq-start-verb'),
@@ -304,6 +390,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
     let timerStart = 0;
     let grader = null; // 세션당 한 번만 만든다 — "시작하기" 클릭(진짜 사용자 제스처) 안에서
     let roundCtx = null; // 현재 라운드의 { card, settle, settled } — grader 콜백이 참조한다
+    let activeReview = null; // 뒷면 리뷰 구간의 pausable countdown — close() 때 반드시 멈춰야 한다
     let closed = false;
     let onCloseCallback = null;
 
@@ -330,6 +417,18 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
     function clearTimer() {
         if (timerHandle) { clearTimeout(timerHandle); timerHandle = null; }
         if (tickHandle) { clearInterval(tickHandle); tickHandle = null; }
+        els.countdown.textContent = '';
+        els.countdown.className = 'sq-countdown';
+    }
+
+    // 앞면 5초 구간에 쓰는 돌출형 숫자 카운트다운 — 한글 문장 가독성을 가리지 않도록
+    // 카드 위에 떠 있는 큰 배지로만 보여주고, 3/2/1은 포인트 컬러로 강조한다.
+    function showCountdownNumber(n) {
+        els.countdown.textContent = String(n);
+        els.countdown.classList.toggle('sq-countdown-accent', n <= 3);
+        els.countdown.classList.remove('sq-countdown-pop');
+        void els.countdown.offsetWidth;
+        els.countdown.classList.add('sq-countdown-pop');
     }
 
     function updateProgress() {
@@ -350,14 +449,16 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
 
     function startRoundTimer(onTimeout) {
         timerStart = Date.now();
-        els.timerFill.style.transition = 'none';
-        els.timerFill.style.width = '100%';
-        void els.timerFill.offsetWidth;
-        els.timerFill.style.transition = `width ${ROUND_SECONDS}s linear`;
-        els.timerFill.style.width = '0%';
+        let remaining = ROUND_SECONDS;
+        showCountdownNumber(remaining);
         timerHandle = setTimeout(onTimeout, ROUND_SECONDS * 1000);
-        // 1초 간격으로 긴장감 있는 초침 효과음(음소거 토글과 연동) — 카드 등장음과는 별개 소리.
-        tickHandle = setInterval(() => sound.playTick(), 1000);
+        // 1초 간격으로 숫자를 한 칸씩 내리며, 긴장감 있는 초침 효과음(음소거 토글과 연동)도 함께 울린다.
+        tickHandle = setInterval(() => {
+            remaining -= 1;
+            sound.playTick();
+            if (remaining >= 1) showCountdownNumber(remaining);
+            else { clearInterval(tickHandle); tickHandle = null; }
+        }, 1000);
     }
 
     function stopListening() {
@@ -404,6 +505,9 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         updateProgress();
         renderDeck(state.deck.length - state.index);
         els.transcript.textContent = '';
+        els.reviewCountdown.hidden = true;
+        els.pauseBtn.hidden = true;
+        els.pauseBtn.onclick = null;
 
         const wrap = document.createElement('div');
         wrap.className = 'sq-card sq-card--entering';
@@ -455,16 +559,43 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
             stamp.hidden = false;
             stamp.textContent = success ? 'PASS' : 'TRY AGAIN';
             stamp.className = `sq-card-stamp ${success ? 'sq-stamp-pass' : 'sq-stamp-retry'}`;
+            sound.playFlip(success);
 
-            const exitDelay = success ? EXIT_SUCCESS_MS : EXIT_RETRY_MS;
-            setTimeout(() => {
-                wrap.classList.add(success ? 'sq-card--exit-success' : 'sq-card--exit-retry');
-                setTimeout(() => {
-                    if (!success) state.deck.push(card); // 다시 덱 맨 아래로
-                    state.index += 1;
-                    drawNextCard();
-                }, 420);
-            }, exitDelay);
+            // 뒷면(정답/설명) 리뷰 구간 — 앞면의 돌출형 카운트다운 대신 작고 차분한
+            // "Ns" 표시 + 일시정지/계속 버튼만 둔다. 일시정지 중엔 카운트가 멈춰서 유지된다.
+            els.reviewCountdown.hidden = false;
+            els.reviewCountdown.textContent = `${REVIEW_SECONDS}s`;
+            els.pauseBtn.hidden = false;
+            els.pauseBtn.textContent = '⏸ 일시정지';
+            const review = createPausableCountdown(REVIEW_SECONDS, {
+                onTick: (left) => { els.reviewCountdown.textContent = `${left}s`; },
+                onDone: () => {
+                    activeReview = null;
+                    els.reviewCountdown.hidden = true;
+                    els.pauseBtn.hidden = true;
+                    els.pauseBtn.onclick = null;
+                    wrap.classList.add(success ? 'sq-card--exit-success' : 'sq-card--exit-retry');
+                    setTimeout(() => {
+                        if (!success) state.deck.push(card); // 다시 덱 맨 아래로
+                        state.index += 1;
+                        drawNextCard();
+                    }, 420);
+                },
+            });
+            // close()가 끊어서 멈출 수 있도록 세션 변수에 기록해 둔다 — 그렇지 않으면
+            // 리뷰 구간 도중 사용자가 ✕를 눌러 닫아도 1초 간격 interval이 숨겨진 채로 계속
+            // 돌다가, 화면이 닫힌 뒤에 drawNextCard()/showResult()를 불러버리는 버그가 난다.
+            activeReview = review;
+            els.pauseBtn.onclick = () => {
+                if (review.paused) {
+                    review.resume();
+                    els.pauseBtn.textContent = '⏸ 일시정지';
+                } else {
+                    review.pause();
+                    els.pauseBtn.textContent = '▶ 계속';
+                }
+            };
+            review.start();
         }
 
         state.lastHeard = '';
@@ -484,7 +615,12 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         els.cardStage.innerHTML = '';
         els.mic.hidden = true;
         els.transcript.textContent = '';
-        els.timerFill.style.width = '0%';
+        els.reviewCountdown.hidden = true;
+        els.pauseBtn.hidden = true;
+        els.pauseBtn.onclick = null;
+        els.countdown.textContent = '';
+        els.countdown.className = 'sq-countdown';
+        sound.playComplete();
         const successCount = state.results.filter((r) => r.success).length;
         const avgMs = state.results.length
             ? Math.round(state.results.reduce((sum, r) => sum + r.elapsed, 0) / state.results.length)
@@ -512,12 +648,18 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         grader?.stop();
         grader = null;
         roundCtx = null;
+        activeReview?.stop();
+        activeReview = null;
         const deck = shuffle(PATTERNS).map((p) => buildCard(entry, p));
         state = { entry, deck, total: deck.length, index: 0, score: 0, combo: 0, comboMax: 0, results: [], lastHeard: '' };
         els.cardStage.innerHTML = '';
         els.mic.hidden = true;
         els.transcript.textContent = '';
-        els.timerFill.style.width = '0%';
+        els.countdown.textContent = '';
+        els.countdown.className = 'sq-countdown';
+        els.reviewCountdown.hidden = true;
+        els.pauseBtn.hidden = true;
+        els.pauseBtn.onclick = null;
         els.score.textContent = '0';
         els.combo.hidden = true;
         els.result.hidden = true;
@@ -541,6 +683,8 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         closed = true;
         clearTimer();
         stopListening();
+        activeReview?.stop();
+        activeReview = null;
         root.classList.remove('sq-open');
         root.hidden = true;
         onCloseCallback?.();
