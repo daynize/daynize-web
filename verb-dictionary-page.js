@@ -3,8 +3,14 @@ import {
     isFree, buildSentence, buildExternalEntry,
 } from './verb-dictionary-data.mjs';
 import { getAccessState, requireActionAccess } from './auth-paywall-guard.js';
+import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs';
 
 const DICTIONARY_API_BASE = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
+// auth-paywall-guard.js의 API_BASE와 동일한 규칙(로컬 개발 시 :8081, 운영은 api.daynize.co.kr) —
+// 그 모듈은 이 상수를 export하지 않으므로 기존 관례대로 여기서도 똑같이 계산한다.
+const SPEAKING_API_BASE = ['localhost', '127.0.0.1'].includes(location.hostname)
+    ? `http://${location.hostname}:8081`
+    : 'https://api.daynize.co.kr';
 
 function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -23,8 +29,12 @@ const openStep3Btn = document.querySelector('#vdp-open-step3');
 const notVerbNotice = document.querySelector('#vdp-not-verb-notice');
 const step3 = document.querySelector('#vdp-step3');
 const allResultsEl = document.querySelector('#vdp-all-results');
+const quizStartBtn = document.querySelector('#vdp-quiz-start');
+const quizStarsEl = document.querySelector('#vdp-quiz-stars');
+const quizRoot = document.querySelector('#speaking-quiz-root');
 
 let unlocked = false;
+let loggedIn = false;
 let currentEntry = null;
 let currentIsVerb = true;
 let currentAudioUrl = '';
@@ -34,12 +44,83 @@ async function refreshAccess() {
     try {
         const access = await getAccessState();
         unlocked = access.isPaid === true;
+        loggedIn = access.loggedIn === true;
     } catch {
         unlocked = false;
+        loggedIn = false;
     }
 }
 refreshAccess();
 window.addEventListener('daynize:auth-state-changed', refreshAccess);
+
+// ---------- 3초 순발력 스피킹 퀴즈: 별점 조회/저장 ----------
+let speakingStatsCache = null;
+async function fetchSpeakingStats() {
+    if (!loggedIn) return {};
+    if (speakingStatsCache) return speakingStatsCache;
+    try {
+        const response = await fetch(`${SPEAKING_API_BASE}/api/auth/profile`, { credentials: 'include', cache: 'no-store' });
+        if (!response.ok) return {};
+        const data = await response.json();
+        speakingStatsCache = data?.speakingStats || {};
+        return speakingStatsCache;
+    } catch {
+        return {};
+    }
+}
+
+async function getStarsFor(verb) {
+    if (!loggedIn) return getGuestStars(verb);
+    const stats = await fetchSpeakingStats();
+    return stats?.[verb]?.stars ?? 0;
+}
+
+async function renderQuizStars(verb) {
+    const stars = await getStarsFor(verb);
+    if (stars > 0) {
+        quizStarsEl.hidden = false;
+        quizStarsEl.textContent = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} 획득한 최고 별점`;
+    } else {
+        quizStarsEl.hidden = true;
+        quizStarsEl.textContent = '';
+    }
+}
+
+async function saveSpeakingResult(stats) {
+    if (!loggedIn) {
+        saveGuestStars(stats.verb, stats.stars);
+        return;
+    }
+    try {
+        const response = await fetch(`${SPEAKING_API_BASE}/api/speaking/complete`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(stats),
+        });
+        if (response.ok) speakingStatsCache = null; // 다음 조회 때 서버 최신값을 다시 받아온다
+    } catch {
+        // 네트워크 오류 시 최소한 이 기기에서는 기록이 남도록 게스트 저장으로 대체한다.
+        saveGuestStars(stats.verb, stats.stars);
+    }
+}
+
+let speakingQuiz = null;
+quizStartBtn.addEventListener('click', async () => {
+    if (!currentEntry || !currentIsVerb) return;
+    const isLocal = !!ALL_ENTRIES.find((entry) => entry.b === currentEntry.b);
+    if (isLocal && !(isFree(currentEntry.b) || unlocked)) {
+        const ok = await requireAccessOnThisPage();
+        if (!ok) return;
+    }
+    if (!speakingQuiz) {
+        speakingQuiz = createSpeakingQuiz(quizRoot, {
+            onComplete: (stats) => { saveSpeakingResult(stats); },
+        });
+        speakingQuiz.onClose(() => { renderQuizStars(currentEntry.b); });
+    }
+    speakingQuiz.start(currentEntry);
+});
 
 /** 이 페이지는 index.html의 #login-dialog/#register가 없는 독립 페이지라, 로그인이
  *  아예 안 된 경우는 여기서 먼저 처리한다(메인 페이지가 이미 쓰는 ?login=required
@@ -158,6 +239,9 @@ function renderStep2Ready({ word, phoneticText, audioUrl, koreanMeaning, english
     currentIsVerb = isVerb;
     openStep3Btn.hidden = !isVerb;
     notVerbNotice.hidden = isVerb;
+    quizStartBtn.hidden = !isVerb;
+    if (isVerb) renderQuizStars(word);
+    else { quizStarsEl.hidden = true; quizStarsEl.textContent = ''; }
 }
 
 async function handleSearchSubmit(rawQuery) {

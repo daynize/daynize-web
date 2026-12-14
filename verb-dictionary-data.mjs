@@ -502,6 +502,30 @@ export function buildSentence(entry, pattern, subjectKo = '그는', subjectEn = 
     };
 }
 
+// ---------- 1인칭("I") 고정 변형 (3초 순발력 스피킹 퀴즈 전용) ----------
+// buildSentence()가 이미 임의의 주어를 받으므로 새 템플릿 엔진은 필요 없다 — 조동사
+// 패턴(will/can/might/might have/should have/shouldn't have/could have/must have/
+// can't have/had better/used to/got)은 주어가 바뀌어도 형태가 그대로다. 오직 be/have
+// 동사 자체가 주어에 따라 바뀌는 4개 패턴(현재진행 is, 현재완료 has, 의무 has to,
+// 불필요 doesn't have to)만 1인칭형으로 바꿔주면 된다.
+const FIRST_PERSON_ENGINE_OVERRIDES = {
+    is: 'am',
+    has: 'have',
+    'has to': 'have to',
+    "doesn't have to": "don't have to",
+};
+
+export function buildFirstPersonSentence(entry, pattern) {
+    const base = buildSentence(entry, pattern, '나는', 'I');
+    const enParts = base.enParts.map((part) => {
+        if (part.t === 'engine' && FIRST_PERSON_ENGINE_OVERRIDES[part.v]) {
+            return { ...part, v: FIRST_PERSON_ENGINE_OVERRIDES[part.v] };
+        }
+        return part;
+    });
+    return { ...base, enParts };
+}
+
 export function searchEntries(query) {
     const q = query.trim().toLowerCase();
     if (!q) return [];

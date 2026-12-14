@@ -1,0 +1,495 @@
+/* '3초 순발력 스피킹 퀴즈' 전용 스타일. 기존 verb-dictionary-page.css는 건드리지 않고
+   완전히 분리된 네임스페이스(.sq-*)로만 작성한다. */
+
+#speaking-quiz-root {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+}
+
+.sq-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: #FFFFFF;
+    font-family: "Pretendard", "S-CoreDream", sans-serif;
+    color: #053A41;
+}
+
+.sq-topbar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border-bottom: 1px solid #F0F0F0;
+}
+
+.sq-close {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 50%;
+    background: #F8FAFC;
+    color: #053A41;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.sq-combo {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #FF6648;
+    color: #fff;
+    font-weight: 800;
+    font-size: 14px;
+}
+
+@keyframes sq-combo-pop {
+    0% { transform: scale(.7); }
+    60% { transform: scale(1.12); }
+    100% { transform: scale(1); }
+}
+
+.sq-combo-pop {
+    animation: sq-combo-pop .3s ease;
+}
+
+.sq-progress {
+    margin-left: auto;
+    font-weight: 700;
+    color: #59635D;
+    font-size: 14px;
+}
+
+.sq-score {
+    font-size: 13px;
+    color: #59635D;
+    font-weight: 600;
+}
+
+.sq-score strong {
+    margin-left: 4px;
+    color: #FF6648;
+    font-size: 18px;
+}
+
+.sq-mute {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 50%;
+    background: #F8FAFC;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.sq-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+}
+
+.sq-deck {
+    position: absolute;
+    right: 28px;
+    bottom: 28px;
+    width: 140px;
+    height: 190px;
+    pointer-events: none;
+}
+
+.sq-deck-ghost {
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+    background: #F8FAFC;
+    border: 1px solid #E7EEE8;
+    box-shadow: 0 6px 14px rgba(5, 58, 65, .08);
+}
+
+.sq-deck-count {
+    position: absolute;
+    right: 28px;
+    bottom: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #053A41;
+    background: #fff;
+    padding: 3px 10px;
+    border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .1);
+    z-index: 2;
+}
+
+.sq-card-stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 1000px;
+}
+
+.sq-card {
+    position: relative;
+    width: min(86vw, 360px);
+    height: min(60vh, 440px);
+    transform: scale(1) rotate(0deg) translate(0, 0);
+    transition: transform .35s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.sq-card--entering {
+    transform: scale(.72) rotate(12deg) translate(calc(50vw - 110px), calc(50vh - 140px));
+    transition: none;
+}
+
+.sq-card--exit-success {
+    transition: transform .5s cubic-bezier(.3, 0, .6, 1), opacity .5s ease;
+    transform: translateY(-450px) scale(.9);
+    opacity: 0;
+}
+
+.sq-card--exit-retry {
+    transition: transform .5s ease, opacity .5s ease;
+    transform: scale(.5) translate(calc(50vw - 110px), calc(50vh - 140px));
+    opacity: 0;
+}
+
+.sq-card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform .5s cubic-bezier(.4, 0, .2, 1);
+    border-radius: 20px;
+    box-shadow: 0 16px 40px rgba(5, 58, 65, .18);
+}
+
+.sq-card--flipped .sq-card-inner {
+    transform: rotateY(180deg);
+}
+
+.sq-card-face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    padding: 32px;
+    border-radius: 20px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.sq-card-front {
+    background: #053A41;
+    color: #FFFFFF;
+}
+
+.sq-card-back {
+    background: #FFFFFF;
+    border: 1px solid #F0F0F0;
+    color: #053A41;
+    transform: rotateY(180deg);
+    overflow-y: auto;
+}
+
+.sq-card-tag {
+    align-self: flex-start;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 102, 72, .18);
+    color: #FF9A80;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.sq-card-ko {
+    margin: 0;
+    font-size: clamp(22px, 5vw, 30px);
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.sq-card-en {
+    margin: 0;
+    font-size: clamp(20px, 4.6vw, 27px);
+    font-weight: 700;
+    line-height: 1.45;
+    color: #053A41;
+}
+
+.sq-card-liaison,
+.sq-card-nuance {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #59635D;
+}
+
+.sq-card-liaison strong,
+.sq-card-nuance strong {
+    color: #FF6648;
+    margin-right: 4px;
+}
+
+.sq-card-heard {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: #053A41;
+    font-style: italic;
+}
+
+.sq-card-stamp {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    padding: 8px 18px;
+    border: 3px solid currentColor;
+    border-radius: 10px;
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: .06em;
+    transform: rotate(-8deg);
+    animation: sq-stamp-in .25s ease;
+    z-index: 3;
+}
+
+@keyframes sq-stamp-in {
+    from { transform: rotate(-8deg) scale(1.6); opacity: 0; }
+    to { transform: rotate(-8deg) scale(1); opacity: 1; }
+}
+
+.sq-stamp-pass {
+    color: #1E8F5F;
+    background: rgba(30, 143, 95, .08);
+}
+
+.sq-stamp-retry {
+    color: #FF6648;
+    background: rgba(255, 102, 72, .08);
+}
+
+.sq-answer-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid #F0F0F0;
+}
+
+.sq-mic {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+}
+
+.sq-mic-dot {
+    position: absolute;
+    inset: 9px;
+    border-radius: 50%;
+    background: #FF6648;
+}
+
+.sq-mic-pulse {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: rgba(255, 102, 72, .35);
+    animation: sq-mic-pulse 1.1s ease-out infinite;
+}
+
+@keyframes sq-mic-pulse {
+    0% { transform: scale(.6); opacity: .8; }
+    100% { transform: scale(1.9); opacity: 0; }
+}
+
+.sq-transcript {
+    flex: 1;
+    min-height: 20px;
+    font-size: 14px;
+    color: #59635D;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.sq-timer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 3px;
+    background: #F0F0F0;
+    overflow: hidden;
+}
+
+.sq-timer-fill {
+    height: 100%;
+    width: 100%;
+    background: #FF6648;
+}
+
+.sq-manual-btn {
+    flex: 0 0 auto;
+    padding: 8px 14px;
+    border: 1.5px solid #053A41;
+    border-radius: 999px;
+    background: #fff;
+    color: #053A41;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.sq-start-screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: #FFFFFF;
+    text-align: center;
+    padding: 24px;
+}
+
+.sq-start-verb {
+    margin: 0;
+    font-size: clamp(24px, 6vw, 34px);
+    font-weight: 800;
+    color: #053A41;
+}
+
+.sq-start-desc {
+    margin: 0;
+    color: #59635D;
+    font-size: 15px;
+}
+
+.sq-start-btn {
+    margin-top: 8px;
+    padding: 14px 28px;
+    border: none;
+    border-radius: 999px;
+    background: #FF6648;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(255, 102, 72, .3);
+    transition: transform .15s ease;
+}
+
+.sq-start-btn:active {
+    transform: scale(.96);
+}
+
+.sq-result {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: #FFFFFF;
+    text-align: center;
+    padding: 24px;
+}
+
+.sq-result-stars {
+    margin: 0;
+    font-size: 48px;
+    color: #FF6648;
+    letter-spacing: .1em;
+}
+
+.sq-result-summary {
+    margin: 0;
+    color: #053A41;
+    font-weight: 700;
+    font-size: 16px;
+}
+
+.sq-result-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.sq-result-btn {
+    padding: 12px 20px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.sq-result-retry {
+    border: 1.5px solid #053A41;
+    background: #fff;
+    color: #053A41;
+}
+
+.sq-result-next {
+    border: none;
+    background: #053A41;
+    color: #fff;
+}
+
+/* ---------- 동사활용사전 검색 카드의 퀴즈 진입 버튼 + 별점 배지 ---------- */
+.vdp-quiz-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 10px 0 0;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 999px;
+    background: #FF6648;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.vdp-quiz-stars {
+    margin: 6px 0 0;
+    font-size: 15px;
+    color: #FF6648;
+    letter-spacing: .08em;
+}
+
+@media (max-width: 560px) {
+    .sq-topbar {
+        gap: 8px;
+        padding: 10px 12px;
+    }
+
+    .sq-deck {
+        right: 16px;
+        bottom: 16px;
+        width: 100px;
+        height: 140px;
+    }
+
+    .sq-deck-count {
+        right: 16px;
+    }
+
+    .sq-card {
+        width: min(90vw, 320px);
+        height: min(56vh, 400px);
+    }
+
+    .sq-card-face {
+        padding: 22px;
+    }
+}
