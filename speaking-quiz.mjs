@@ -106,8 +106,9 @@ function buildCard(entry, pattern) {
 }
 
 // ---------- 효과음 전체를 WebAudio로 즉석 합성 ----------
-// 카드 등장("쉭")·초침("틱")·카드 퇴장(플립/PASS/TRY AGAIN)·완주음은 전부 playSfx() 한 곳을
-// 거쳐 나가고, 모두 같은 currentVolume 하나만 참조한다. <audio> 요소는 쓰지 않는다.
+// 퀴즈 효과음은 "문제 → 설명(정답·해설)으로 카드가 뒤집힐 때"의 플립 판정음 단 하나뿐이다.
+// (카드 등장음·초침 틱·완주 팡파르·버튼 클릭음은 의도적으로 모두 제거했다.)
+// 이 소리는 playSfx('exit') 한 곳을 거쳐 나가고 currentVolume 하나만 참조한다. <audio> 요소는 쓰지 않는다.
 // 볼륨은 (1) 각 효과음의 피크 진폭에 currentVolume을 직접 곱하고 (2) masterGain에도 걸어
 // 이중으로 적용한다 — 일부 안드로이드/iOS 브라우저는 GainNode만으로는 확실히 줄지 않는다.
 // currentVolume이 0이면 노드를 아예 만들지 않고 바로 return(완전 무음).
@@ -147,40 +148,7 @@ function createSoundEngine() {
         if (!audioCtx) return;
         resumeIfNeeded(audioCtx);
         const v = currentVolume;
-        if (kind === 'enter') playShhhk(audioCtx, v);
-        else if (kind === 'tick') playTick(audioCtx, v);
-        else if (kind === 'exit') playFlip(audioCtx, v, arg);
-        else if (kind === 'complete') playComplete(audioCtx, v);
-    }
-function playShhhk(audioCtx, v) {
-        const duration = 0.18;
-        const bufferSize = Math.floor(audioCtx.sampleRate * duration);
-        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-        const noise = audioCtx.createBufferSource();
-        noise.buffer = buffer;
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = 'highpass';
-        filter.frequency.value = 2200;
-        const gain = audioCtx.createGain();
-        gain.gain.setValueAtTime(0.22 * v, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-        noise.connect(filter).connect(gain).connect(masterGain);
-        noise.start();
-        noise.stop(audioCtx.currentTime + duration);
-    }
-    function playTick(audioCtx, v) {
-        const t0 = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(1500, t0);
-        const gain = audioCtx.createGain();
-        gain.gain.setValueAtTime(0.12 * v, t0);
-        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.06);
-        osc.connect(gain).connect(masterGain);
-        osc.start(t0);
-        osc.stop(t0 + 0.06);
+        if (kind === 'exit') playFlip(audioCtx, v, arg);
     }
     /** 카드 플립 판정음 — 정답(success)은 짧은 상승 2음, 오답/시간초과는 낮은 1음. */
     function playFlip(audioCtx, v, success) {
@@ -198,22 +166,6 @@ function playShhhk(audioCtx, v) {
             osc.connect(gain).connect(masterGain);
             osc.start(t);
             osc.stop(t + 0.22);
-        });
-    }
-    /** 전체 카드 완주 결과 모달 등장 효과음 — 짧은 3음 상승 팡파르. */
-    function playComplete(audioCtx, v) {
-        const t0 = audioCtx.currentTime;
-        [523.25, 659.25, 783.99].forEach((freq, i) => {
-            const t = t0 + i * 0.1;
-            const osc = audioCtx.createOscillator();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq, t);
-            const gain = audioCtx.createGain();
-            gain.gain.setValueAtTime(0.2 * v, t);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
-            osc.connect(gain).connect(masterGain);
-            osc.start(t);
-            osc.stop(t + 0.4);
         });
     }
     return {
@@ -432,12 +384,13 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         els.mute.setAttribute('aria-label', v === 0 ? '효과음 꺼짐 — 눌러서 100%로' : `효과음 크기 ${label} — 눌러서 줄이기`);
     }
     renderVolumeButton();
-    // 한 번 누를 때마다 100% → 50% → 20% → OFF로 돌고, 바뀐 크기로 확인용 "틱"을 바로 한 번 들려준다.
+    // 한 번 누를 때마다 100% → 50% → 20% → OFF로 돌고, 바뀐 크기를 확인할 수 있게
+    // 퀴즈에 남은 유일한 효과음(플립 판정음)을 그 크기로 한 번 들려준다. OFF면 무음.
     els.mute.addEventListener('click', () => {
         sound.wake();
         sound.cycleVolume();
         renderVolumeButton();
-        sound.playSfx('tick');
+        sound.playSfx('exit', true);
     });
 
     let state = null;
@@ -561,10 +514,9 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         let remaining = ROUND_SECONDS;
         showCountdownNumber(remaining);
         timerHandle = setTimeout(onTimeout, ROUND_SECONDS * 1000);
-        // 1초 간격으로 숫자를 한 칸씩 내리며, 긴장감 있는 초침 효과음(음소거 토글과 연동)도 함께 울린다.
+        // 1초 간격으로 숫자를 한 칸씩 내린다(초침 효과음은 없음 — 무음).
         tickHandle = setInterval(() => {
             remaining -= 1;
-            sound.playSfx('tick');
             if (remaining >= 1) showCountdownNumber(remaining);
             else { clearInterval(tickHandle); tickHandle = null; }
         }, 1000);
@@ -670,7 +622,6 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         currentWrap = wrap;
         // 다음 프레임에 entering 클래스를 떼어 "deck -> center" 상승 트랜지션을 재생한다.
         requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.remove('sq-card--entering')));
-        sound.playSfx('enter');
 
         let settled = false;
         let cancelled = false;
@@ -828,7 +779,6 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         els.pauseBtn.onclick = null;
         els.countdown.textContent = '';
         els.countdown.className = 'sq-countdown';
-        sound.playSfx('complete');
         els.overlay.classList.remove('sq-hot');
         updateProgressBar();
         const passes = state.results.filter((r) => r.success);
