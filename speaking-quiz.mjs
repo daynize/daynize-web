@@ -1,11 +1,11 @@
-// '동사활용사전' 3초 순발력 스피킹 퀴즈. 기존 검색/17패턴 보기 화면은 건드리지 않고,
+// '동사활용사전' 5초 순발력 스피킹 퀴즈. 기존 검색/17패턴 보기 화면은 건드리지 않고,
 // verb-dictionary-page.js가 이 모듈을 불러와 전용 오버레이로만 띄운다.
 import { PATTERNS, buildFirstPersonSentence } from './verb-dictionary-data.mjs';
 
-const ROUND_SECONDS = 3.0;
+const ROUND_SECONDS = 5.0;
 const EXIT_SUCCESS_MS = 1000;
 const EXIT_RETRY_MS = 1200;
-const RISE_DELAY_MS = 100; // 카드 안착 후 마이크 자동 오픈까지의 딜레이
+const RISE_DELAY_MS = 200; // 카드 안착 후 마이크 자동 오픈까지의 딜레이
 const MUTE_KEY = 'daynize.speakingQuiz.muted';
 const GUEST_STARS_KEY = 'daynize.speakingQuiz.guestStars';
 
@@ -132,9 +132,26 @@ function createSoundEngine() {
         noise.start();
         noise.stop(audioCtx.currentTime + duration);
     }
+    function playTick() {
+        if (muted) return;
+        const audioCtx = ensureContext();
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        const t0 = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(1500, t0);
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.12, t0);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.06);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.06);
+    }
     return {
         init: ensureContext,
         playShhhk,
+        playTick,
         get muted() { return muted; },
         setMuted(value) {
             muted = !!value;
@@ -144,7 +161,7 @@ function createSoundEngine() {
 }
 
 // ---------- Web Speech API 래퍼 ----------
-function createSpeechGrader({ onInterim, onFinal, onEnd, onUnsupported }) {
+function createSpeechGrader({ onInterim, onFinal, onEnd, onUnsupported, onDenied }) {
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Recognition) {
         onUnsupported?.();
@@ -169,7 +186,11 @@ function createSpeechGrader({ onInterim, onFinal, onEnd, onUnsupported }) {
             if (interimText) onInterim?.(interimText);
             if (finalText) onFinal?.(finalText);
         };
-        r.onerror = () => { /* 권한 거부/무음 등 — 수동 버튼으로 계속 진행 가능하게 조용히 둔다 */ };
+        r.onerror = (event) => {
+            // 'not-allowed'/'service-not-allowed'만 진짜 권한 거부 — 그 외(no-speech 등)는
+            // 그냥 조용히 넘어가고 onend에서 알아서 재시작된다.
+            if (event.error === 'not-allowed' || event.error === 'service-not-allowed') onDenied?.();
+        };
         r.onend = () => { active = false; onEnd?.(); };
         return r;
     }
@@ -216,7 +237,7 @@ export function getGuestStars(verb) {
 // ---------- 메인 UI ----------
 export function createSpeakingQuiz(root, { onComplete } = {}) {
     root.innerHTML = `
-        <div class="sq-overlay" role="dialog" aria-modal="true" aria-label="3초 순발력 스피킹 퀴즈">
+        <div class="sq-overlay" role="dialog" aria-modal="true" aria-label="5초 순발력 스피킹 퀴즈">
             <div class="sq-topbar">
                 <button type="button" class="sq-close" aria-label="퀴즈 닫기">✕</button>
                 <div class="sq-combo" id="sq-combo" hidden></div>
@@ -240,7 +261,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
             </div>
             <div class="sq-start-screen" id="sq-start-screen">
                 <p class="sq-start-verb" id="sq-start-verb"></p>
-                <p class="sq-start-desc">동사 하나, 17가지 패턴. 3초 안에 "I"로 바로 말해보세요.</p>
+                <p class="sq-start-desc">동사 하나, 17가지 패턴. 5초 안에 "I"로 바로 말해보세요.</p>
                 <button type="button" class="sq-start-btn" id="sq-start-btn">⚡ 시작하기</button>
             </div>
             <div class="sq-result" id="sq-result" hidden></div>
@@ -279,20 +300,28 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
 
     let state = null;
     let timerHandle = null;
+    let tickHandle = null;
     let timerStart = 0;
-    let grader = null;
+    let grader = null; // 세션당 한 번만 만든다 — "시작하기" 클릭(진짜 사용자 제스처) 안에서
+    let roundCtx = null; // 현재 라운드의 { card, settle, settled } — grader 콜백이 참조한다
     let closed = false;
     let onCloseCallback = null;
 
     function renderDeck(remaining) {
         els.deckCount.textContent = `남은 카드 ${remaining}장`;
+        const total = state?.total || remaining || 1;
+        const fraction = Math.max(0, Math.min(1, remaining / total));
         const ghostCount = Math.min(remaining, 6);
+        // 레이어 개수만 6장에서 줄이면 17장->7장 구간에서는 두께가 전혀 안 바뀌어 보인다.
+        // 그래서 레이어 사이 간격 자체를 남은 비율에 비례해 줄여, 덱 전체 두께가 처음부터
+        // 끝까지 계속 얇아지는 것처럼 보이게 한다.
+        const spread = 3.4 * Math.max(0.25, fraction);
         els.deck.innerHTML = '';
         for (let i = 0; i < ghostCount; i++) {
             const ghost = document.createElement('div');
             ghost.className = 'sq-deck-ghost';
             const angle = -14 + i * 1.1;
-            const offset = i * 3.4;
+            const offset = i * spread;
             ghost.style.transform = `translate(${-offset}px, ${-offset}px) rotate(${angle}deg)`;
             els.deck.appendChild(ghost);
         }
@@ -300,6 +329,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
 
     function clearTimer() {
         if (timerHandle) { clearTimeout(timerHandle); timerHandle = null; }
+        if (tickHandle) { clearInterval(tickHandle); tickHandle = null; }
     }
 
     function updateProgress() {
@@ -326,11 +356,46 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         els.timerFill.style.transition = `width ${ROUND_SECONDS}s linear`;
         els.timerFill.style.width = '0%';
         timerHandle = setTimeout(onTimeout, ROUND_SECONDS * 1000);
+        // 1초 간격으로 긴장감 있는 초침 효과음(음소거 토글과 연동) — 카드 등장음과는 별개 소리.
+        tickHandle = setInterval(() => sound.playTick(), 1000);
     }
 
     function stopListening() {
         grader?.stop();
         els.mic.hidden = true;
+    }
+
+    // 세션(퀴즈 한 판)당 딱 한 번, "⚡ 시작하기" 클릭이라는 진짜 사용자 제스처 안에서
+    // 동기적으로 호출된다 — 그래야 SpeechRecognition이 마이크 권한 프롬프트를 띄우고
+    // 실제로 듣기 시작한다. setTimeout 등으로 한 박자 늦게 최초 start()를 호출하면
+    // (이전 구현의 버그) 일부 브라우저가 "진짜 사용자 조작이 아니다"로 보고 조용히
+    // 무시해 버려서, 음성인식도 마이크 UI도 전혀 동작하지 않았었다. 이후 카드들은
+    // 이미 권한이 승인된 상태라 setTimeout 안에서 다시 start()를 불러도 문제없다.
+    function initSpeechGrader() {
+        els.manualBtn.hidden = true;
+        grader = createSpeechGrader({
+            onInterim: (text) => {
+                if (!roundCtx || roundCtx.settled) return;
+                els.transcript.textContent = text;
+                if (gradeAnswer(text, roundCtx.card)) roundCtx.settle(true);
+            },
+            onFinal: (text) => {
+                if (!roundCtx || roundCtx.settled) return;
+                state.lastHeard = text.trim();
+                els.transcript.textContent = text;
+                if (gradeAnswer(text, roundCtx.card)) roundCtx.settle(true);
+            },
+            onEnd: () => { if (roundCtx && !roundCtx.settled) grader?.start(); },
+            onUnsupported: () => {
+                els.manualBtn.hidden = false;
+                els.transcript.textContent = '이 브라우저는 음성 인식을 지원하지 않아요 — 말한 뒤 아래 버튼으로 직접 확인해 주세요.';
+            },
+            onDenied: () => {
+                els.manualBtn.hidden = false;
+                els.transcript.textContent = '마이크 권한이 꺼져 있어요 — 말한 뒤 아래 버튼으로 직접 확인해 주세요.';
+            },
+        });
+        grader.start();
     }
 
     function drawNextCard() {
@@ -367,6 +432,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         function settle(success) {
             if (settled) return;
             settled = true;
+            if (roundCtx) roundCtx.settled = true;
             clearTimer();
             stopListening();
             const elapsed = Date.now() - timerStart;
@@ -402,26 +468,12 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         }
 
         state.lastHeard = '';
-        function onFinal(text) {
-            state.lastHeard = text.trim();
-            els.transcript.textContent = text;
-            if (gradeAnswer(text, card)) settle(true);
-        }
-        function onInterim(text) {
-            els.transcript.textContent = text;
-            if (gradeAnswer(text, card)) settle(true);
-        }
+        roundCtx = { card, settle, settled: false };
 
         setTimeout(() => {
             if (settled) return;
             els.mic.hidden = false;
-            grader = createSpeechGrader({
-                onInterim,
-                onFinal,
-                onEnd: () => { if (!settled) grader?.start(); },
-                onUnsupported: () => { els.transcript.textContent = '이 브라우저는 음성 인식을 지원하지 않아요 — 말한 뒤 아래 버튼으로 직접 확인해 주세요.'; },
-            });
-            grader.start();
+            grader?.start(); // 이미 "시작하기" 클릭 때 만들어 둔 세션 공용 인스턴스를 재사용한다
             startRoundTimer(() => settle(false));
         }, RISE_DELAY_MS);
 
@@ -457,7 +509,11 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         closed = false;
         root.hidden = false;
         root.classList.add('sq-open');
-        state = { entry, deck: shuffle(PATTERNS).map((p) => buildCard(entry, p)), index: 0, score: 0, combo: 0, comboMax: 0, results: [], lastHeard: '' };
+        grader?.stop();
+        grader = null;
+        roundCtx = null;
+        const deck = shuffle(PATTERNS).map((p) => buildCard(entry, p));
+        state = { entry, deck, total: deck.length, index: 0, score: 0, combo: 0, comboMax: 0, results: [], lastHeard: '' };
         els.cardStage.innerHTML = '';
         els.mic.hidden = true;
         els.transcript.textContent = '';
@@ -468,7 +524,10 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         els.startScreen.hidden = false;
         els.startVerb.textContent = `${entry.b} — ${entry.k.split('·')[0]}`;
         els.startBtn.onclick = () => {
+            // 동기 호출 순서가 핵심: 이 click 핸들러 "안에서" 바로 오디오 컨텍스트를 깨우고
+            // SpeechRecognition을 최초 기동해야 iOS/Android가 진짜 사용자 제스처로 인식한다.
             sound.init();
+            initSpeechGrader();
             els.startScreen.hidden = true;
             drawNextCard();
         };

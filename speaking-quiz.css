@@ -137,18 +137,23 @@
     align-items: center;
     justify-content: center;
     perspective: 1000px;
+    /* 어떤 해상도/화면비에서도 카드 좌우가 뷰포트 밖으로 안 나가도록 안전 여백을 둔다. */
+    padding: 0 16px;
+    box-sizing: border-box;
 }
 
 .sq-card {
     position: relative;
-    width: min(86vw, 360px);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: min(90vw, 420px);
     height: min(60vh, 440px);
     transform: scale(1) rotate(0deg) translate(0, 0);
     transition: transform .35s cubic-bezier(.34, 1.56, .64, 1);
 }
 
 .sq-card--entering {
-    transform: scale(.72) rotate(12deg) translate(calc(50vw - 110px), calc(50vh - 140px));
+    transform: scale(.72) rotate(12deg) translate(calc(50vw - 190px), calc(50vh - 140px));
     transition: none;
 }
 
@@ -291,16 +296,17 @@
 
 .sq-mic {
     position: relative;
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
     flex: 0 0 auto;
 }
 
 .sq-mic-dot {
     position: absolute;
-    inset: 9px;
+    inset: 11px;
     border-radius: 50%;
     background: #FF6648;
+    box-shadow: 0 0 0 1px rgba(255, 102, 72, .4);
 }
 
 .sq-mic-pulse {
@@ -509,7 +515,8 @@
     }
 
     .sq-card {
-        width: min(90vw, 320px);
+        width: 100%;
+        max-width: min(90vw, 320px);
         height: min(56vh, 400px);
     }
 

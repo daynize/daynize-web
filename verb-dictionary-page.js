@@ -3,7 +3,7 @@ import {
     isFree, buildSentence, buildExternalEntry,
 } from './verb-dictionary-data.mjs';
 import { getAccessState, requireActionAccess } from './auth-paywall-guard.js';
-import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs?v=2';
+import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs?v=3';
 
 const DICTIONARY_API_BASE = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
 // auth-paywall-guard.js의 API_BASE와 동일한 규칙(로컬 개발 시 :8081, 운영은 api.daynize.co.kr) —
@@ -53,7 +53,7 @@ async function refreshAccess() {
 refreshAccess();
 window.addEventListener('daynize:auth-state-changed', refreshAccess);
 
-// ---------- 3초 순발력 스피킹 퀴즈: 별점 조회/저장 ----------
+// ---------- 5초 순발력 스피킹 퀴즈: 별점 조회/저장 ----------
 let speakingStatsCache = null;
 async function fetchSpeakingStats() {
     if (!loggedIn) return {};
