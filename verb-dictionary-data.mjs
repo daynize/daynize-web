@@ -286,15 +286,15 @@ export const PATTERNS = [
         nuance: '지금은 아니지만 예전엔 그랬던 습관을 떠올릴 때 씁니다.',
     },
     {
-        id: 16, group: 4, koLabel: '~하게 되다 / ~당하다', grammarTag: '수동 전환: got/was + V-pp',
+        id: 16, group: 4, koLabel: '~하게 됐어 (결국 그렇게 됨)', grammarTag: '결과: ended up + V-ing',
         ko: (stem) => `${stem}게 됐어.`,
-        // get/make/take/arrive 같은 자유 동사는 "got gotten"·"got arrived"처럼 수동이 성립하지
-        // 않거나 어색하므로, 같은 '결국 ~하게 됐어' 뉘앙스의 "ended up + V-ing"로 대체한다.
-        en: (f) => (FREE_VERBS.has(f[0].split(' ')[0]) || FREE_VERBS.has(f[0])
-            ? [{ t: 'engine', v: 'ended up' }, { t: 'verb', v: f[4] }]
-            : [{ t: 'engine', v: 'got' }, { t: 'verb', v: f[3] }]),
-        liaison: '"got done"처럼 got 뒤 동사가 가볍게 이어지고, got 자체는 짧고 강하게 끝나요.',
-        nuance: '내 의지와 상관없이 그런 상태가 되었음을 말할 때 씁니다.',
+        // 예전엔 "got + V-pp"(수동)로 만들었는데, 뒤에 목적어가 붙는 타동사는
+        // "I got refused the request."처럼 비문이 되고 get은 "got gotten"이 됐다.
+        // 한국어 "~하게 됐어"의 실제 뜻(의도와 달리 결국 그렇게 됨)은 "ended up + V-ing"가
+        // 자동사·타동사·get 모두에 문법적으로 안전하게 대응한다.
+        en: (f) => [{ t: 'engine', v: 'ended up' }, { t: 'verb', v: f[4] }],
+        liaison: '"ended up"은 d와 u가 이어져 "엔디덥"처럼 한 덩어리로 들려요.',
+        nuance: '처음부터 그럴 생각은 아니었지만 상황이 흘러 결국 그렇게 되었음을 말할 때 씁니다.',
     },
 ];
 
@@ -698,6 +698,31 @@ export function conjugateEnglishVerb(rawBase) {
     return regularConjugate(base);
 }
 
+// 207개 밖이지만 자주 검색되는 동사의 한국어 뜻. 외부 번역기(MyMemory)는 "to celebrate"를
+// "축하하기 위해"처럼 목적절로 옮기거나 단어만 주면 엉뚱한 뜻("세상에 알리다")을 주는 일이
+// 많아서, 자주 쓰는 동사는 사람이 다듬은 뜻을 먼저 쓴다. 첫 항목(· 앞)이 19패턴 문장 어간이 된다.
+export const EXTRA_KO_MEANINGS = {
+    celebrate: '축하하다·기념하다', refuse: '거절하다·거부하다', apologize: '사과하다',
+    recommend: '추천하다·권하다', encourage: '격려하다·권장하다', negotiate: '협상하다',
+    adopt: '채택하다·입양하다', admire: '존경하다·감탄하다', appreciate: '감사하다·진가를 알아보다',
+    complain: '불평하다·항의하다', confirm: '확인하다·확정하다', consider: '고려하다',
+    convince: '설득하다·확신시키다', criticize: '비판하다', deliver: '배달하다·전달하다',
+    deny: '부인하다·거부하다', doubt: '의심하다',
+    earn: '벌다·얻다', establish: '설립하다·확립하다', estimate: '추정하다·견적을 내다',
+    forgive: '용서하다', hesitate: '망설이다', ignore: '무시하다',
+    imagine: '상상하다', improve: '개선하다·나아지다', insist: '고집하다·주장하다',
+    invest: '투자하다', invite: '초대하다', mention: '언급하다',
+    persuade: '설득하다', postpone: '미루다·연기하다', praise: '칭찬하다',
+    predict: '예측하다', protect: '보호하다',
+    recover: '회복하다', reduce: '줄이다', regret: '후회하다',
+    reject: '거절하다·거부하다', relax: '쉬다·긴장을 풀다', remind: '상기시키다',
+    replace: '교체하다·대신하다', resign: '사임하다', respect: '존중하다',
+    respond: '응답하다·대응하다', retire: '은퇴하다', satisfy: '만족시키다',
+    struggle: '애쓰다·고군분투하다', suggest: '제안하다', surprise: '놀라게 하다',
+    survive: '살아남다', tolerate: '참다·용인하다', warn: '경고하다',
+    worry: '걱정하다', hire: '고용하다', fire: '해고하다', cancel: '취소하다',
+};
+
 /** 외부 사전에서 가져온 동사를 16종 변형 엔진에 바로 연결하기 위한 합성 entry.
  *  한국어 뜻을 번역할 방법이 없으므로 '그것을 [영어원형]하다' 틀을 쓴다 — 마지막 음절이
  *  한글 '하'로 끝나 기존 하다-동사 활용 엔진이 그대로, 정확하게 작동한다. */
@@ -707,7 +732,9 @@ export function buildExternalEntry(base, koreanMeaning) {
     // 상관없이 직접 다듬어 둔 한국어 뜻을 항상 우선한다(예: try는 "시도해 보기" 같은
     // 번역 결과 대신 내장된 "시도하다·애쓰다"를 그대로 쓴다).
     const known = ALL_ENTRIES.find((entry) => entry.b === lower);
-    const k = known ? known.k : (koreanMeaning && koreanMeaning.trim() ? koreanMeaning.trim() : `${lower}하다`);
+    const curated = EXTRA_KO_MEANINGS[lower];
+    const k = known ? known.k
+        : curated || (koreanMeaning && koreanMeaning.trim() ? koreanMeaning.trim() : `${lower}하다`);
     // 목적어('그것을'/'it')를 억지로 붙이지 않는다 — 모든 동사가 자동사/타동사인지
     // 알 수 없으므로, 어떤 동사에도 안전한 '주어+동사'만으로 16가지 패턴을 조립한다.
     return { b: lower, f: conjugateEnglishVerb(lower), k, c: '' };

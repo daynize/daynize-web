@@ -1,9 +1,9 @@
 import {
     ALL_ENTRIES, PATTERNS, PATTERN_GROUPS,
     isFree, buildSentence, buildExternalEntry,
-} from './verb-dictionary-data.mjs?v=7';
+} from './verb-dictionary-data.mjs?v=8';
 import { getAccessState, requireActionAccess } from './auth-paywall-guard.js';
-import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs?v=7';
+import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs?v=8';
 
 const DICTIONARY_API_BASE = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
 // auth-paywall-guard.js의 API_BASE와 동일한 규칙(로컬 개발 시 :8081, 운영은 api.daynize.co.kr) —
@@ -172,16 +172,22 @@ function findExactLocalEntry(query) {
 }
 
 // ---------- 외부 사전 + 한국어 번역 정제 ----------
-function normalizeKoreanVerb(raw) {
+// 번역기는 "to celebrate"를 "축하하기 위해"(목적절), "사과하기"(명사형)처럼 돌려준다.
+// 예전엔 공백을 전부 지우고 '하다'를 붙여 "축하하기위해하다" 같은 비문이 나왔다 —
+// 이제 목적·명사형 어미를 사전 기본형(~다)으로 되돌리고, 그래도 기본형이 아니면 버린다.
+export function normalizeKoreanVerb(raw) {
     if (!raw) return null;
-    let text = String(raw).trim().replace(/[.!?"'`]/g, '').replace(/\s+/g, '');
+    let text = String(raw).trim().replace(/[.!?"'`]/g, '').replace(/\s+/g, ' ').trim();
     if (!text || /[a-zA-Z]/.test(text)) return null;
     text = text
-        .replace(/해보기(?:하다)?$/u, '하다')
-        .replace(/하는것(?:하다)?$/u, '하다')
-        .replace(/하기(?:하다)?$/u, '하다');
-    if (!text) return null;
-    return text.endsWith('다') ? text : `${text}하다`;
+        .replace(/기\s*위(?:해서?|하여|한)$/u, '다')   // 축하하기 위해 → 축하하다, 먹기 위해 → 먹다
+        .replace(/하려고$/u, '하다')
+        .replace(/(?:해\s*보기|하는\s*것|하기)$/u, '하다') // 사과하기 → 사과하다
+        .replace(/기$/u, '다');                          // 걷기 → 걷다
+    if (/^[가-힣]+$/.test(text) && !text.endsWith('다')) text = `${text}하다`; // 축하 → 축하하다
+    // 최종 결과는 공백 없는(또는 "계속 유지하다"처럼 짧은) 한글 기본형이어야 한다.
+    if (!/^[가-힣]+(?: [가-힣]+)?다$/.test(text) || /위해|위한|위하여/.test(text)) return null;
+    return text;
 }
 
 async function fetchKoreanVerbMeaning(word) {
