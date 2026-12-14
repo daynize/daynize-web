@@ -246,7 +246,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
             <div class="sq-result" id="sq-result" hidden></div>
         </div>
     `;
-    root.hidden = false;
+    // 화면은 start()가 호출될 때만 연다 — 생성 시점(최초 버튼 클릭)에 미리 열어두지 않는다.
 
     const els = {
         overlay: root.querySelector('.sq-overlay'),
@@ -454,7 +454,14 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
     }
 
     function start(entry) {
+        closed = false;
+        root.hidden = false;
+        root.classList.add('sq-open');
         state = { entry, deck: shuffle(PATTERNS).map((p) => buildCard(entry, p)), index: 0, score: 0, combo: 0, comboMax: 0, results: [], lastHeard: '' };
+        els.cardStage.innerHTML = '';
+        els.mic.hidden = true;
+        els.transcript.textContent = '';
+        els.timerFill.style.width = '0%';
         els.score.textContent = '0';
         els.combo.hidden = true;
         els.result.hidden = true;
@@ -467,13 +474,16 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         };
     }
 
+    // 닫기는 DOM을 지우지 않고 보이기/숨기기만 전환한다 — innerHTML을 비워버리면 els.* 캐시가
+    // 전부 죽은 참조가 되어, 같은 동사를 다시 열었을 때(재도전/다른 동사 전환 후 재진입)
+    // 아무것도 안 그려지는 버그가 난다.
     function close() {
         if (closed) return;
         closed = true;
         clearTimer();
         stopListening();
+        root.classList.remove('sq-open');
         root.hidden = true;
-        root.innerHTML = '';
         onCloseCallback?.();
     }
     els.close.addEventListener('click', close);

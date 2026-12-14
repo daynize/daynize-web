@@ -1,10 +1,18 @@
 /* '3초 순발력 스피킹 퀴즈' 전용 스타일. 기존 verb-dictionary-page.css는 건드리지 않고
    완전히 분리된 네임스페이스(.sq-*)로만 작성한다. */
 
+/* 시작 전에는 절대 보이면 안 되는 전체화면 오버레이라, [hidden] 특성 하나에만 기대지 않고
+   display:none을 기본값으로 못박아 둔다 — JS가 명시적으로 .sq-open 클래스를 붙였을 때만
+   보이도록 이중으로 확실히 잠근다. */
 #speaking-quiz-root {
+    display: none;
     position: fixed;
     inset: 0;
     z-index: 200;
+}
+
+#speaking-quiz-root.sq-open {
+    display: block;
 }
 
 .sq-overlay {
