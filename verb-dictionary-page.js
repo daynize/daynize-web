@@ -1,9 +1,9 @@
 import {
     ALL_ENTRIES, PATTERNS, PATTERN_GROUPS,
     isFree, buildSentence, buildExternalEntry,
-} from './verb-dictionary-data.mjs?v=13';
+} from './verb-dictionary-data.mjs?v=14';
 import { getAccessState, requireActionAccess } from './auth-paywall-guard.js';
-import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs?v=13';
+import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs?v=14';
 
 const DICTIONARY_API_BASE = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
 // auth-paywall-guard.js의 API_BASE와 동일한 규칙(로컬 개발 시 :8081, 운영은 api.daynize.co.kr) —

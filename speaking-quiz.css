@@ -880,3 +880,50 @@
     .sq-hot .sq-card-inner,
     .sq-start-btn { animation: none; }
 }
+
+/* ---------- v14: PREV / TRY AGAIN(다시 뒤집기) 컨트롤 ---------- */
+.sq-prev-btn,
+.sq-flip-retry-btn {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: transform .12s ease, background-color .15s ease, opacity .15s ease;
+}
+.sq-prev-btn {
+    order: -1; /* 하단 바 맨 왼쪽 */
+    border: 1.5px solid rgba(255, 255, 255, .55);
+    background: rgba(255, 255, 255, .08);
+    color: #FFFFFF;
+}
+.sq-prev-btn:disabled { opacity: .35; cursor: default; }
+.sq-flip-retry-btn {
+    border: 0;
+    background: #FF6648;
+    color: #FFFFFF;
+    box-shadow: 0 4px 14px rgba(255, 102, 72, .45);
+}
+.sq-flip-retry-btn[hidden] { display: none; }
+.sq-prev-btn:not(:disabled):active,
+.sq-flip-retry-btn:active { transform: scale(.94); }
+
+/* 도장이 <button>이 되면서 기본 버튼 모양을 지운다. TRY AGAIN 도장은 누를 수 있다는 걸 보여준다. */
+.sq-card-stamp { font-family: inherit; cursor: default; }
+.sq-card-stamp[hidden] { display: none; }
+.sq-stamp-retry:not(:disabled) { cursor: pointer; }
+.sq-stamp-retry:not(:disabled):active { transform: rotate(-8deg) scale(.92); }
+
+/* PREV로 불러온 복습 카드는 은은한 금색 테두리로 구분 */
+.sq-card--review .sq-card-front {
+    box-shadow: inset 0 0 0 2px rgba(255, 178, 63, .8), inset 0 0 0 6px #053A41, inset 0 0 0 7px rgba(255, 178, 63, .45);
+}
+
+@media (max-width: 560px) {
+    .sq-prev-btn, .sq-flip-retry-btn { padding: 8px 11px; font-size: 12px; }
+}

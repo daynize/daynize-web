@@ -1,6 +1,6 @@
 // '동사활용사전' 5초 순발력 스피킹 퀴즈. 기존 검색/19패턴 보기 화면은 건드리지 않고,
 // verb-dictionary-page.js가 이 모듈을 불러와 전용 오버레이로만 띄운다.
-import { PATTERNS, buildFirstPersonSentence } from './verb-dictionary-data.mjs?v=13';
+import { PATTERNS, buildFirstPersonSentence } from './verb-dictionary-data.mjs?v=14';
 
 const ROUND_SECONDS = 5; // 앞면: 돌출형 카운트다운(5->1)이 흐르는 구간
 const REVIEW_SECONDS = 3; // 뒷면: 정답/설명을 보여주는 차분한 리뷰 구간(일시정지 가능)
@@ -328,10 +328,14 @@ function createSpeechGrader({ onInterim, onFinal, onEnd, onUnsupported, onDenied
     };
 }
 
-function starsFor(successCount, avgMs) {
-    if (successCount >= 17 && avgMs <= 2500) return 3;
-    if (successCount >= 14) return 2;
-    if (successCount >= 10) return 1;
+// 별점: 덱은 틀린 카드를 다시 넣어 결국 전부 통과해야 끝나므로 "성공 개수"는 항상 전체 수와 같다.
+// 그래서 "한 번에 맞힌 카드 비율"(전체 패턴 수 기준)과 평균 반응 속도로 판정한다.
+// 19장 기준: ★★★ 18장 이상(≥90%) + 평균 2.5초 이내 / ★★ 14장 이상(≥70%) / ★ 10장 이상(≥50%).
+export function starsFor(firstTryCount, total, avgMs) {
+    const ratio = total ? firstTryCount / total : 0;
+    if (ratio >= 0.9 && avgMs <= 2500) return 3;
+    if (ratio >= 0.7) return 2;
+    if (ratio >= 0.5) return 1;
     return 0;
 }
 
@@ -369,12 +373,14 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
                 <div class="sq-card-stage" id="sq-card-stage"></div>
             </div>
             <div class="sq-answer-row">
+                <button type="button" class="sq-prev-btn" id="sq-prev-btn" disabled aria-label="이전 카드 다시 풀기">◀ PREV</button>
                 <div class="sq-mic" id="sq-mic" hidden>
                     <span class="sq-mic-pulse"></span>
                     <span class="sq-mic-dot"></span>
                 </div>
                 <div class="sq-transcript" id="sq-transcript" aria-live="polite"></div>
                 <span class="sq-review-countdown" id="sq-review-countdown" hidden></span>
+                <button type="button" class="sq-flip-retry-btn" id="sq-flip-retry-btn" hidden>↻ TRY AGAIN (다시 뒤집기)</button>
                 <button type="button" class="sq-pause-btn" id="sq-pause-btn" hidden>⏸ 일시정지</button>
                 <button type="button" class="sq-manual-btn" id="sq-manual-btn">정답 확인 / 패스</button>
             </div>
@@ -405,6 +411,8 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         countdown: root.querySelector('#sq-countdown'),
         reviewCountdown: root.querySelector('#sq-review-countdown'),
         pauseBtn: root.querySelector('#sq-pause-btn'),
+        prevBtn: root.querySelector('#sq-prev-btn'),
+        retryBtn: root.querySelector('#sq-flip-retry-btn'),
         manualBtn: root.querySelector('#sq-manual-btn'),
         startScreen: root.querySelector('#sq-start-screen'),
         startVerb: root.querySelector('#sq-start-verb'),
@@ -606,22 +614,46 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         grader.start();
     }
 
-    function drawNextCard() {
-        if (state.index >= state.deck.length) { showResult(); return; }
-        const card = state.deck[state.index];
-        updateProgress();
-        renderDeck(state.deck.length - state.index);
-        els.transcript.textContent = '';
+    // 진행 중인 라운드(앞면 카운트다운 / 뒷면 리뷰 / 퇴장 애니메이션)를 흔적 없이 끊는다.
+    // PREV·TRY AGAIN·닫기에서 공통으로 쓴다.
+    function abortRound() {
+        roundCtx?.cancel();
+        roundCtx = null;
+        clearTimer();
+        activeReview?.stop();
+        activeReview = null;
         els.reviewCountdown.hidden = true;
         els.pauseBtn.hidden = true;
         els.pauseBtn.onclick = null;
+        els.retryBtn.hidden = true;
+        els.mic.hidden = true;
+    }
+    function updatePrevButton() {
+        els.prevBtn.disabled = !state || state.history.length === 0;
+    }
+
+    function drawNextCard() {
+        if (state.index >= state.deck.length) { showResult(); return; }
+        const card = state.deck[state.index];
+        const isReview = !!card.review; // PREV로 불러온 복습 카드: 점수·진행률·별점에 반영하지 않는다
+        updateProgress();
+        renderDeck(state.deck.length - state.index);
+        updatePrevButton();
+        els.transcript.textContent = isReview ? '복습 카드 — 점수에는 반영되지 않아요' : '';
+        els.reviewCountdown.hidden = true;
+        els.pauseBtn.hidden = true;
+        els.pauseBtn.onclick = null;
+        els.retryBtn.hidden = true;
+
+        // TRY AGAIN(다시 뒤집기)이 이 카드를 "처음부터" 다시 풀 수 있도록, 시작 시점의 기록을 떠 둔다.
+        const snapshot = { score: state.score, combo: state.combo, comboMax: state.comboMax, resultsLen: state.results.length };
 
         const wrap = document.createElement('div');
-        wrap.className = 'sq-card sq-card--entering';
+        wrap.className = `sq-card sq-card--entering${isReview ? ' sq-card--review' : ''}`;
         wrap.innerHTML = `
             <div class="sq-card-inner">
                 <div class="sq-card-face sq-card-front">
-                    <span class="sq-card-tag">${escapeHtml(card.grammarTag)}</span>
+                    <span class="sq-card-tag">${isReview ? '복습 · ' : ''}${escapeHtml(card.grammarTag)}</span>
                     <p class="sq-card-ko">${escapeHtml(card.koFront)}</p>
                 </div>
                 <div class="sq-card-face sq-card-back">
@@ -631,7 +663,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
                     <p class="sq-card-heard" id="sq-card-heard"></p>
                 </div>
             </div>
-            <div class="sq-card-stamp" id="sq-card-stamp" hidden></div>
+            <button type="button" class="sq-card-stamp" id="sq-card-stamp" hidden></button>
         `;
         els.cardStage.innerHTML = '';
         els.cardStage.appendChild(wrap);
@@ -641,30 +673,37 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         sound.playSfx('enter');
 
         let settled = false;
+        let cancelled = false;
+        let riseHandle = null;
+        let exitHandle = null;
+
         function settle(success) {
-            if (settled) return;
+            if (settled || cancelled) return;
             settled = true;
             if (roundCtx) roundCtx.settled = true;
             clearTimer();
             els.mic.hidden = true; // 인식 세션은 끄지 않는다(끄고 켤 때마다 안드로이드 시스템 '딩')
             const elapsed = Date.now() - timerStart;
-            state.results.push({ success, elapsed });
-            if (success) {
-                state.combo += 1;
-                state.comboMax = Math.max(state.comboMax, state.combo);
-                const speedBonus = Math.max(0, Math.round((ROUND_SECONDS * 1000 - elapsed) / ROUND_SECONDS / 1000 * 50));
-                state.score += 100 + speedBonus;
-            } else {
-                state.combo = 0;
+            if (!isReview) {
+                const key = card.pattern.id;
+                const attempts = state.attempts.get(key) || 0;
+                state.results.push({ success, elapsed, firstTry: success && attempts === 0 });
+                if (!success) state.attempts.set(key, attempts + 1);
+                if (success) {
+                    state.combo += 1;
+                    state.comboMax = Math.max(state.comboMax, state.combo);
+                    const speedBonus = Math.max(0, Math.round((ROUND_SECONDS * 1000 - elapsed) / ROUND_SECONDS / 1000 * 50));
+                    state.score += 100 + speedBonus;
+                } else {
+                    state.combo = 0;
+                }
+                updateCombo();
+                els.score.textContent = String(state.score);
+                updateProgressBar();
+                if (success) popScore();
             }
-            updateCombo();
-            els.score.textContent = String(state.score);
             wrap.classList.remove('sq-card--urgent');
-            updateProgressBar();
-            if (success) {
-                burstParticles(wrap);
-                popScore();
-            }
+            if (success) burstParticles(wrap);
 
             wrap.classList.add('sq-card--flipped');
             const heard = wrap.querySelector('#sq-card-heard');
@@ -673,14 +712,20 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
             stamp.hidden = false;
             stamp.textContent = success ? 'PASS!' : 'TRY AGAIN';
             stamp.className = `sq-card-stamp ${success ? 'sq-stamp-pass' : 'sq-stamp-retry'}`;
+            // TRY AGAIN 도장 자체도 누르면 바로 다시 뒤집힌다.
+            stamp.disabled = success;
+            stamp.setAttribute('aria-label', success ? '통과' : '다시 뒤집어 이 카드 재도전');
+            stamp.onclick = success ? null : retryThisCard;
             sound.playSfx('exit', success);
 
             // 뒷면(정답/설명) 리뷰 구간 — 앞면의 돌출형 카운트다운 대신 작고 차분한
-            // "Ns" 표시 + 일시정지/계속 버튼만 둔다. 일시정지 중엔 카운트가 멈춰서 유지된다.
+            // "Ns" 표시 + 일시정지/계속 + 다시 뒤집기 버튼만 둔다. 일시정지 중엔 카운트가 멈춰서 유지된다.
             els.reviewCountdown.hidden = false;
             els.reviewCountdown.textContent = `${REVIEW_SECONDS}s`;
             els.pauseBtn.hidden = false;
             els.pauseBtn.textContent = '⏸ 일시정지';
+            els.retryBtn.hidden = false;
+            els.retryBtn.onclick = retryThisCard;
             const review = createPausableCountdown(REVIEW_SECONDS, {
                 onTick: (left) => { els.reviewCountdown.textContent = `${left}s`; },
                 onDone: () => {
@@ -688,10 +733,15 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
                     els.reviewCountdown.hidden = true;
                     els.pauseBtn.hidden = true;
                     els.pauseBtn.onclick = null;
+                    els.retryBtn.hidden = true;
                     wrap.classList.add(success ? 'sq-card--exit-success' : 'sq-card--exit-retry');
-                    setTimeout(() => {
-                        if (!success) state.deck.push(card); // 다시 덱 맨 아래로
-                        state.index += 1;
+                    exitHandle = setTimeout(() => {
+                        exitHandle = null;
+                        if (cancelled) return;
+                        if (!success && !isReview) state.deck.push(card); // 다시 덱 맨 아래로
+                        if (!isReview) state.history.push(card);          // PREV로 불러올 수 있게 기록
+                        if (isReview) state.deck.splice(state.index, 1);  // 복습 카드는 덱에서 빠진다
+                        else state.index += 1;
                         // PASS/TRY AGAIN으로 카드가 실제로 퇴장하는 이 시점에도 배지를 한 번 더
                         // 직접 갱신한다 — 다음 drawNextCard()의 renderDeck() 호출을 기다리지 않고
                         // 바로 지금 숫자가 줄어든 걸 보여준다.
@@ -716,11 +766,37 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
             review.start();
         }
 
-        state.lastHeard = '';
-        roundCtx = { card, settle, settled: false };
+        // TRY AGAIN(다시 뒤집기): 다음 카드로 넘기지 않고, 이 카드를 시작 전 상태로 되돌린 뒤
+        // 앞면부터 5초 카운트다운을 새로 시작한다. (틀린 기록은 attempts에 남아 '한 번에 성공'에서는 빠진다.)
+        function retryThisCard() {
+            if (!settled || cancelled) return;
+            abortRound();
+            state.score = snapshot.score;
+            state.combo = snapshot.combo;
+            state.comboMax = snapshot.comboMax;
+            state.results.length = snapshot.resultsLen;
+            els.score.textContent = String(state.score);
+            updateCombo();
+            updateProgressBar();
+            drawNextCard(); // index를 그대로 두었으므로 같은 카드가 다시 나온다
+        }
 
-        setTimeout(() => {
-            if (settled) return;
+        state.lastHeard = '';
+        roundCtx = {
+            card,
+            settle,
+            settled: false,
+            cancel() {
+                cancelled = true;
+                settled = true;
+                if (riseHandle) clearTimeout(riseHandle);
+                if (exitHandle) clearTimeout(exitHandle);
+            },
+        };
+
+        riseHandle = setTimeout(() => {
+            riseHandle = null;
+            if (settled || cancelled) return;
             els.mic.hidden = false;
             grader?.mark();  // 이전 카드에서 한 말은 이번 카드 채점에서 제외
             grader?.start(); // 세션이 이미 켜져 있으면 아무것도 안 한다(시스템 '딩' 없음)
@@ -729,6 +805,18 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
 
         els.manualBtn.onclick = () => settle(true);
     }
+
+    // ◀ PREV: 직전에 풀었던 카드를 "복습 카드"로 지금 자리에 끼워 넣어 앞면부터 다시 푼다.
+    // 지금 풀던 카드는 그대로 그 뒤에 남는다. 복습 카드를 푸는 중에 또 누르면 한 장 더 앞으로 간다.
+    els.prevBtn.addEventListener('click', () => {
+        if (!state || state.history.length === 0) return;
+        const current = state.deck[state.index];
+        abortRound();
+        if (current?.review) state.deck.splice(state.index, 1); // 보던 복습 카드는 치우고 더 이전으로
+        const prev = state.history.pop();
+        state.deck.splice(state.index, 0, { ...prev, review: true });
+        drawNextCard();
+    });
 
     function showResult() {
         stopListening();
@@ -743,16 +831,18 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         sound.playSfx('complete');
         els.overlay.classList.remove('sq-hot');
         updateProgressBar();
-        const successCount = state.results.filter((r) => r.success).length;
-        const avgMs = state.results.length
-            ? Math.round(state.results.reduce((sum, r) => sum + r.elapsed, 0) / state.results.length)
+        const passes = state.results.filter((r) => r.success);
+        const firstTryCount = state.results.filter((r) => r.firstTry).length;
+        // 평균 반응 속도는 '맞힌 카드'만으로 잰다(시간 초과 5초가 섞여 평균을 왜곡하지 않게).
+        const avgMs = passes.length
+            ? Math.round(passes.reduce((sum, r) => sum + r.elapsed, 0) / passes.length)
             : 0;
-        const stars = starsFor(successCount, avgMs);
+        const stars = starsFor(firstTryCount, state.total, avgMs);
         const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
         els.result.hidden = false;
         els.result.innerHTML = `
             <p class="sq-result-stars">${starStr}</p>
-            <p class="sq-result-summary">${successCount} / ${state.results.length}개 성공 · 최고 콤보 ${state.comboMax} · SCORE ${state.score}</p>
+            <p class="sq-result-summary">한 번에 성공 ${firstTryCount} / ${state.total}장 · 평균 ${(avgMs / 1000).toFixed(1)}초 · 최고 콤보 ${state.comboMax} · SCORE ${state.score}</p>
             <div class="sq-result-actions">
                 <button type="button" class="sq-result-btn sq-result-retry" id="sq-retry-btn">다시 도전하기</button>
                 <button type="button" class="sq-result-btn sq-result-next" id="sq-next-btn">다른 동사로 넘어가기</button>
@@ -769,11 +859,10 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         root.classList.add('sq-open');
         stopListening();
         grader = null;
-        roundCtx = null;
-        activeReview?.stop();
-        activeReview = null;
+        abortRound();
         const deck = shuffle(PATTERNS).map((p) => buildCard(entry, p));
-        state = { entry, deck, total: deck.length, index: 0, score: 0, combo: 0, comboMax: 0, results: [], lastHeard: '' };
+        state = { entry, deck, total: deck.length, index: 0, score: 0, combo: 0, comboMax: 0, results: [], lastHeard: '', history: [], attempts: new Map() };
+        updatePrevButton();
         updateDeckBadge(deck.length); // 템플릿의 정적 초기값에 기대지 않고 시작 시점에 바로 정확한 숫자로 덮어쓴다
         els.cardStage.innerHTML = '';
         els.mic.hidden = true;
@@ -807,10 +896,8 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
     function close() {
         if (closed) return;
         closed = true;
-        clearTimer();
         stopListening();
-        activeReview?.stop();
-        activeReview = null;
+        abortRound();
         root.classList.remove('sq-open');
         root.hidden = true;
         onCloseCallback?.();
