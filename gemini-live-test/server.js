@@ -8,6 +8,7 @@ const { createAuthApi } = require('./auth-api');
 const { createAdminGateApi } = require('./admin-gate-api');
 const { createAdminDraftApi } = require('./admin-draft-api');
 const { createLessonViewApi } = require('./lesson-view-api');
+const { createSpeakingCompleteApi } = require('./speaking-complete-api');
 const { createStore } = require('./store');
 const { createCookieCodec, readSession } = require('./session-cookie');
 const { createLatencyTrace } = require('./latency-trace');
@@ -215,6 +216,14 @@ function createRelayServer(options = {}) {
         getSession: request => readSession(request, cookieCodec),
         onView: ({ userKey, lessonId, at }) => store?.recordLessonView(userKey, lessonId, at)
     });
+    // 동사활용사전 '3초 순발력 스피킹 퀴즈' 결과(별점). 새 테이블 없이 기존 study_data
+    // 범용 키-값 저장소를 'speaking.<verb>' 키로 재사용한다 — 강의 진도와 같은 경로.
+    const speakingCompleteApi = createSpeakingCompleteApi({
+        allowedOrigins: trustedOrigins,
+        getSession: request => readSession(request, cookieCodec),
+        getStudyData: userKey => store?.getStudyData(userKey) ?? {},
+        onComplete: ({ userKey, key, value, at }) => store?.saveStudyData(userKey, [[key, value]], at)
+    });
     const authApi = createAuthApi({
         kakaoClientId: options.kakaoClientId,
         kakaoClientSecret: options.kakaoClientSecret,
@@ -281,6 +290,15 @@ function createRelayServer(options = {}) {
                 subscriptionStatus: entitlement?.status || null,
                 // 미시청 강의 'N' 배지 판단용 — 이 사용자가 재생을 시작한 적 있는 lesson.id 목록.
                 watchedLessonIds: store.getWatchedLessonIds(userKey),
+                // 동사활용사전 '3초 순발력 스피킹 퀴즈' 최고 별점 — 'speaking.<verb>' 키를 그대로
+                // { verb: {stars, score, comboMax, completedAt} } 형태로 벗겨서 돌려준다.
+                // (values는 study_data의 원본 텍스트라 여기서는 쓰지 않고, 직접 파싱해 주는
+                // store.getStudyData()를 따로 호출한다.)
+                speakingStats: Object.fromEntries(
+                    Object.entries(store.getStudyData(userKey))
+                        .filter(([key]) => key.startsWith('speaking.'))
+                        .map(([key, value]) => [key.slice('speaking.'.length), value])
+                ),
                 learningProgress: {
                     lastStudyDate: rows[0]?.updated_at ? new Date(rows[0].updated_at).toISOString() : null,
                     weeklyEnglish: { completed: completed('daynize.weekly.completed'), total: 20 },
@@ -365,6 +383,14 @@ function createRelayServer(options = {}) {
             if (await lessonViewApi.handle(request, response, pathname)) return;
         } catch (error) {
             console.error('[lesson-view] handler failure', error);
+            if (!response.headersSent) response.writeHead(500, { 'Cache-Control': 'no-store' });
+            response.end();
+            return;
+        }
+        try {
+            if (await speakingCompleteApi.handle(request, response, pathname)) return;
+        } catch (error) {
+            console.error('[speaking-complete] handler failure', error);
             if (!response.headersSent) response.writeHead(500, { 'Cache-Control': 'no-store' });
             response.end();
             return;
