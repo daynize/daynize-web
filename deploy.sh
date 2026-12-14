@@ -21,7 +21,8 @@ for f in index.html favicon.ico "DAYNIZE LOGO ONLY.png" admin-gate.css admin-gat
          verb-dictionary.html verb-dictionary-page.css verb-dictionary-page.js \
          nuance-expansion.html nuance-expansion-page.css nuance-expansion-page.js \
          nuance-expansion-data.mjs speaking-quiz.mjs speaking-quiz.css \
-         home-verb-quiz.css home-verb-quiz.js; do
+         home-verb-quiz.css home-verb-quiz.js \
+         kitchen-english.html kitchen-english.css kitchen-english.js kitchen-english-data.mjs; do
   cp "$SRC/$f" "$STAGE/$f"
 done
 

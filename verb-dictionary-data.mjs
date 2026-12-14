@@ -57,7 +57,8 @@ export function irregularType(stem) {
 function isDieutIrregular(stem) { return irregularType(stem) === 'd'; }
 
 // 아/어 계열 축약이 일어나는 모음만 명시. 그 외(ㅐ,ㅔ,ㅘ 등)는 안전하게 새 음절로 붙인다.
-const CONTRACT_MAP = { 'ㅏ': 'ㅏ', 'ㅓ': 'ㅓ', 'ㅗ': 'ㅘ', 'ㅜ': 'ㅝ', 'ㅣ': 'ㅕ', 'ㅕ': 'ㅕ' };
+// ㅐ·ㅔ도 '-어'와 합쳐진다(치대어→치대→치댔다, 빼어→빼→뺐다, 세어→세→셌다).
+const CONTRACT_MAP = { 'ㅏ': 'ㅏ', 'ㅓ': 'ㅓ', 'ㅗ': 'ㅘ', 'ㅜ': 'ㅝ', 'ㅣ': 'ㅕ', 'ㅕ': 'ㅕ', 'ㅐ': 'ㅐ', 'ㅔ': 'ㅔ' };
 
 /** 어간에 -아/어를 붙인 연결형(굽→구워, 걷→걸어, 짓→지어, 부르→불러, 바쁘→바빠, 하→해). */
 export function infinitiveForm(stem) {
@@ -768,6 +769,16 @@ export const EXTRA_KO_MEANINGS = {
     bake: '굽다', cook: '요리하다', dance: '춤추다', paint: '칠하다·그리다', climb: '오르다·등반하다',
     ski: '스키를 타다', wash: '씻다·빨다', clean: '청소하다', fix: '고치다', travel: '여행하다',
     study: '공부하다', jog: '조깅하다', order: '주문하다', borrow: '빌리다',
+    // 주방영어(kitchen-english.html)에서 넘어오는 조리 동사
+    peel: '껍질을 벗기다', slice: '얇게 썰다', chop: '썰다·다지다', dice: '깍둑썰기하다',
+    mince: '곱게 다지다', grate: '강판에 갈다', bread: '빵가루를 입히다', pour: '붓다',
+    mix: '섞다', stir: '휘젓다', whisk: '거품기로 젓다', beat: '세게 젓다·풀다·이기다',
+    blend: '블렌더로 갈다·섞다', knead: '반죽하다', spread: '펴 바르다·퍼지다', layer: '층층이 쌓다',
+    level: '평평하게 하다', boil: '끓이다', simmer: '약불로 은근히 끓이다', steam: '찌다',
+    fry: '튀기다·볶다', 'sauté': '센 불에 살짝 볶다', scramble: '휘저어 익히다·허둥대다', melt: '녹이다·녹다',
+    roast: '오븐에 굽다', grill: '그릴에 굽다', broil: '윗불로 굽다', pinch: '꼬집다·한 꼬집 넣다',
+    sprinkle: '뿌리다', season: '양념하다·간을 하다', marinate: '양념에 재우다', drain: '물기를 빼다',
+    taste: '맛을 보다', dip: '찍다·담그다',
 };
 
 // 자주 검색되는 외부 동사에도 내장 동사처럼 영어 완성어(c)와 그와 호응하는 한국어 구절(ck)을 붙인다.
@@ -780,7 +791,25 @@ export const EXTRA_EXAMPLES = {
     study: ['for the exam', '시험공부를 하다'], jog: ['in the park', '공원에서 조깅하다'],
     order: ['a pizza', '피자를 주문하다'], borrow: ['some money', '돈을 좀 빌리다'],
     celebrate: ['his birthday', '생일을 축하하다'], apologize: ['for the delay', '늦어서 사과하다'],
-    cancel: ['the meeting', '회의를 취소하다'], hire: ['a new assistant', '새 비서를 고용하다'],
+    cancel: ['the meeting', '회의를 취소하다'],
+    // 주방영어 조리 동사 — 주방영어 페이지 예문과 같은 장면
+    peel: ['the potatoes', '감자 껍질을 벗기다'], slice: ['the onion thinly', '양파를 얇게 썰다'],
+    chop: ['the carrots', '당근을 썰다'], dice: ['the tofu', '두부를 깍둑썰기하다'],
+    mince: ['the garlic', '마늘을 곱게 다지다'], grate: ['some cheese', '치즈를 강판에 갈다'],
+    bread: ['the pork cutlets', '돈가스에 빵가루를 입히다'], pour: ['the milk into the bowl', '우유를 그릇에 붓다'],
+    mix: ['the flour and sugar', '밀가루와 설탕을 섞다'], stir: ['the soup slowly', '국을 천천히 젓다'],
+    whisk: ['the cream', '크림을 거품기로 젓다'], beat: ['two eggs', '달걀 두 개를 풀다'],
+    blend: ['a banana smoothie', '바나나 스무디를 갈다'], knead: ['the dough', '반죽을 치대다'],
+    spread: ['butter on the toast', '토스트에 버터를 바르다'], layer: ['the pasta and sauce', '파스타와 소스를 층층이 쌓다'],
+    level: ['the flour with a knife', '칼로 밀가루를 평평하게 깎다'], boil: ['the water', '물을 끓이다'],
+    simmer: ['the soup', '국을 은근히 끓이다'], steam: ['the dumplings', '만두를 찌다'],
+    fry: ['the chicken', '닭고기를 튀기다'], 'sauté': ['the mushrooms', '버섯을 살짝 볶다'],
+    scramble: ['the eggs', '달걀을 휘저어 익히다'], melt: ['the chocolate', '초콜릿을 녹이다'],
+    roast: ['a whole chicken', '닭을 통째로 굽다'], grill: ['the steak', '스테이크를 굽다'],
+    broil: ['the fish', '생선을 굽다'], pinch: ['some salt into the pot', '냄비에 소금을 한 꼬집 넣다'],
+    sprinkle: ['sesame seeds on top', '위에 깨를 뿌리다'], season: ['the meat', '고기에 간을 하다'],
+    marinate: ['the beef', '소고기를 양념에 재우다'], drain: ['the noodles', '면의 물기를 빼다'],
+    taste: ['the sauce', '소스 맛을 보다'], dip: ['the fries in ketchup', '감자튀김을 케첩에 찍다'], hire: ['a new assistant', '새 비서를 고용하다'],
     invite: ['a few friends', '친구 몇 명을 초대하다'], postpone: ['the trip', '여행을 미루다'],
 };
 

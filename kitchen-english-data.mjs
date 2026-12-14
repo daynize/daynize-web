@@ -1,0 +1,77 @@
+// '주방영어' — 조리 단계별 핵심 동사. 각 항목: v 동사, k 한국어 뜻, en/ko 실생활 예문.
+// 동사를 누르면 /verb-dictionary.html?q=동사 로 이어져 19가지 변형을 연습한다.
+export const KITCHEN_STAGES = [
+    {
+        id: 'prep',
+        step: '1단계',
+        title: '손질하고 자르기',
+        en: 'Prep & Cut',
+        verbs: [
+            { v: 'wash', k: '씻다', en: 'Wash the lettuce in cold water.', ko: '상추를 찬물에 씻어.' },
+            { v: 'peel', k: '껍질을 벗기다', en: 'Peel the potatoes first.', ko: '감자 껍질부터 벗겨.' },
+            { v: 'cut', k: '자르다', en: 'Cut the bread in half.', ko: '빵을 반으로 잘라.' },
+            { v: 'slice', k: '얇게 썰다', en: 'Slice the onion thinly.', ko: '양파를 얇게 썰어.' },
+            { v: 'chop', k: '큼직하게 썰다·다지다', en: 'Chop the carrots into big pieces.', ko: '당근을 큼직하게 썰어.' },
+            { v: 'dice', k: '깍둑썰기하다', en: 'Dice the tofu into cubes.', ko: '두부를 깍둑썰기해.' },
+            { v: 'mince', k: '곱게 다지다', en: 'Mince the garlic.', ko: '마늘을 곱게 다져.' },
+            { v: 'grate', k: '강판에 갈다', en: 'Grate some cheese on top.', ko: '위에 치즈를 좀 갈아 올려.' },
+            { v: 'bread', k: '빵가루를 입히다', en: 'Bread the pork cutlets.', ko: '돈가스에 빵가루를 입혀.' },
+        ],
+    },
+    {
+        id: 'mix',
+        step: '2단계',
+        title: '섞고 반죽하기',
+        en: 'Mix & Prep',
+        verbs: [
+            { v: 'add', k: '넣다·더하다', en: 'Add a little salt.', ko: '소금을 조금 넣어.' },
+            { v: 'pour', k: '붓다', en: 'Pour the milk into the bowl.', ko: '우유를 그릇에 부어.' },
+            { v: 'mix', k: '섞다', en: 'Mix the flour and sugar.', ko: '밀가루와 설탕을 섞어.' },
+            { v: 'stir', k: '휘젓다', en: 'Stir the soup slowly.', ko: '국을 천천히 저어.' },
+            { v: 'whisk', k: '거품기로 젓다', en: 'Whisk the cream until it’s fluffy.', ko: '크림이 폭신해질 때까지 거품기로 저어.' },
+            { v: 'beat', k: '세게 젓다·풀다', en: 'Beat two eggs.', ko: '달걀 두 개를 풀어.' },
+            { v: 'blend', k: '블렌더로 갈다', en: 'Blend the banana and milk.', ko: '바나나랑 우유를 블렌더로 갈아.' },
+            { v: 'knead', k: '반죽하다', en: 'Knead the dough for ten minutes.', ko: '반죽을 10분 동안 치대.' },
+            { v: 'spread', k: '펴 바르다', en: 'Spread butter on the toast.', ko: '토스트에 버터를 펴 발라.' },
+            { v: 'layer', k: '층층이 쌓다', en: 'Layer the pasta and sauce.', ko: '파스타와 소스를 층층이 쌓아.' },
+            { v: 'level', k: '평평하게 깎다', en: 'Level the flour with a knife.', ko: '칼로 밀가루를 평평하게 깎아.' },
+        ],
+    },
+    {
+        id: 'heat',
+        step: '3단계',
+        title: '불로 익히기',
+        en: 'Heat & Cook',
+        verbs: [
+            { v: 'boil', k: '팔팔 끓이다', en: 'Boil the water first.', ko: '물부터 팔팔 끓여.' },
+            { v: 'simmer', k: '약불로 은근히 끓이다', en: 'Let it simmer for twenty minutes.', ko: '20분 동안 약불로 은근히 끓여.' },
+            { v: 'steam', k: '찌다', en: 'Steam the dumplings.', ko: '만두를 쪄.' },
+            { v: 'fry', k: '기름에 볶다·튀기다', en: 'Fry the chicken until golden.', ko: '닭고기를 노릇하게 튀겨.' },
+            { v: 'sauté', k: '센 불에 살짝 볶다', en: 'Sauté the mushrooms in butter.', ko: '버섯을 버터에 살짝 볶아.' },
+            { v: 'scramble', k: '휘저어 익히다', en: 'Scramble the eggs gently.', ko: '달걀을 살살 휘저어 익혀.' },
+            { v: 'melt', k: '녹이다', en: 'Melt the chocolate slowly.', ko: '초콜릿을 천천히 녹여.' },
+            { v: 'bake', k: '오븐에 굽다', en: 'Bake the cookies for 12 minutes.', ko: '쿠키를 12분 동안 구워.' },
+            { v: 'roast', k: '통째로 오븐에 굽다', en: 'Roast the whole chicken.', ko: '닭을 통째로 오븐에 구워.' },
+            { v: 'grill', k: '석쇠·그릴에 굽다', en: 'Grill the steak on high heat.', ko: '스테이크를 센 불 그릴에 구워.' },
+            { v: 'broil', k: '윗불로 굽다', en: 'Broil the fish for five minutes.', ko: '생선을 윗불로 5분 구워.' },
+        ],
+    },
+    {
+        id: 'serve',
+        step: '4단계',
+        title: '간 맞추고 내기',
+        en: 'Season & Serve',
+        verbs: [
+            { v: 'pinch', k: '한 꼬집 넣다', en: 'Pinch some salt into the pot.', ko: '냄비에 소금을 한 꼬집 넣어.' },
+            { v: 'sprinkle', k: '솔솔 뿌리다', en: 'Sprinkle sesame seeds on top.', ko: '위에 깨를 솔솔 뿌려.' },
+            { v: 'season', k: '양념하다·간을 하다', en: 'Season it with salt and pepper.', ko: '소금과 후추로 간을 해.' },
+            { v: 'marinate', k: '양념에 재우다', en: 'Marinate the beef overnight.', ko: '소고기를 하룻밤 양념에 재워.' },
+            { v: 'drain', k: '물기를 빼다', en: 'Drain the noodles well.', ko: '면의 물기를 잘 빼.' },
+            { v: 'taste', k: '맛을 보다', en: 'Taste the sauce before serving.', ko: '내기 전에 소스 맛을 봐.' },
+            { v: 'dip', k: '찍어 먹다', en: 'Dip the fries in ketchup.', ko: '감자튀김을 케첩에 찍어 먹어.' },
+            { v: 'serve', k: '음식을 내오다·담아내다', en: 'Serve it while it’s hot.', ko: '뜨거울 때 내.' },
+        ],
+    },
+];
+
+export const KITCHEN_VERB_COUNT = KITCHEN_STAGES.reduce((sum, stage) => sum + stage.verbs.length, 0);

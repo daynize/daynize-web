@@ -1,9 +1,9 @@
 import {
     ALL_ENTRIES, PATTERNS, PATTERN_GROUPS,
-    isFree, buildSentence, buildExternalEntry,
-} from './verb-dictionary-data.mjs?v=16';
+    isFree, buildSentence, buildExternalEntry, EXTRA_KO_MEANINGS,
+} from './verb-dictionary-data.mjs?v=17';
 import { getAccessState, requireActionAccess } from './auth-paywall-guard.js';
-import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs?v=16';
+import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs?v=17';
 
 const DICTIONARY_API_BASE = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
 // auth-paywall-guard.js의 API_BASE와 동일한 규칙(로컬 개발 시 :8081, 운영은 api.daynize.co.kr) —
@@ -272,7 +272,8 @@ async function handleSearchSubmit(rawQuery) {
     const koreanMeaning = localMatch ? localMatch.k : translated;
     currentEntry = localMatch || buildExternalEntry(word, koreanMeaning);
     const verbMeaning = (dictEntry?.meanings || []).find((m) => m.partOfSpeech === 'verb');
-    const isVerb = localMatch ? true : !!verbMeaning;
+    // 뜻을 직접 다듬어 둔 동사(주방영어 sauté·bread 등)는 외부 사전이 명사로만 보거나 못 찾아도 동사로 다룬다.
+    const isVerb = localMatch || EXTRA_KO_MEANINGS[word.trim().toLowerCase()] ? true : !!verbMeaning;
     const phoneticText = dictEntry?.phonetic || dictEntry?.phonetics?.find((p) => p.text)?.text || '';
     const audioUrl = dictEntry?.phonetics?.find((p) => p.audio)?.audio || '';
     const englishDef = (verbMeaning || dictEntry?.meanings?.[0])?.definitions?.find((d) => d.definition)?.definition || '';

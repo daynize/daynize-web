@@ -3284,8 +3284,8 @@
     <link rel="stylesheet" href="notes.css">
     <link rel="stylesheet" href="pop-article.css">
     <link rel="stylesheet" href="verb-dictionary.css">
-    <link rel="stylesheet" href="speaking-quiz.css?v=16">
-    <link rel="stylesheet" href="home-verb-quiz.css?v=16">
+    <link rel="stylesheet" href="speaking-quiz.css?v=17">
+    <link rel="stylesheet" href="home-verb-quiz.css?v=17">
 </head>
 
 <body>
@@ -3638,14 +3638,16 @@
                                 <span class="vd-open-cue">클릭하여 10가지 주제 보기 →</span>
                             </span>
                         </a>
-                        <button type="button" class="category-card vd-soon-card" data-intermediate-id="soon-03">
-                            <span class="vd-soon-thumb"><span class="vd-soon-badge">COMING SOON</span></span>
+                        <a class="category-card vd-active-card" href="/kitchen-english.html">
+                            <img src="https://images.unsplash.com/photo-1466637574441-749b8f19452f?auto=format&fit=crop&w=900&q=85"
+                                alt="" loading="lazy">
                             <span class="category-copy">
-                                <span class="category-count">오픈 예정 · PART 03</span>
-                                <strong>태도와 감정의 영어</strong>
-                                <span>화자의 속마음과 미묘한 감정의 온도를 전달하는 중급 강의가 준비 중입니다.</span>
+                                <span class="category-count">조리 동사 39개 · 4단계</span>
+                                <strong>주방영어</strong>
+                                <span>썰고, 볶고, 끓이는 매일의 손끝 동작! 원어민이 주방에서 쓰는 39가지 핵심 동사</span>
+                                <span class="vd-open-cue">클릭하여 주방 동사 보기 →</span>
                             </span>
-                        </button>
+                        </a>
                         <button type="button" class="category-card vd-soon-card" data-intermediate-id="soon-04">
                             <span class="vd-soon-thumb"><span class="vd-soon-badge">COMING SOON</span></span>
                             <span class="category-copy">
@@ -4210,7 +4212,7 @@
     <script type="module" src="verb-dictionary.js"></script>
     <div id="speaking-quiz-root" hidden></div>
     <div class="hvq-toast" id="hvq-toast" role="status" aria-live="polite" hidden></div>
-    <script type="module" src="home-verb-quiz.js?v=16"></script>
+    <script type="module" src="home-verb-quiz.js?v=17"></script>
     <script type="module">
         import { trackRecentLesson as saveLessonContext, saveRecentLesson } from './gemini-live-test/lesson-context.mjs';
         import { checkIsPaidUser, rememberMembershipEmail, forgetMembershipEmail } from './membership-status.js';
