@@ -1,4 +1,5 @@
-import { KITCHEN_STAGES, KITCHEN_VERB_COUNT } from './kitchen-english-data.mjs?v=17';
+import { KITCHEN_STAGES, KITCHEN_VERB_COUNT } from './kitchen-english-data.mjs?v=18';
+import { KITCHEN_ICONS, KITCHEN_HERO_ART } from './kitchen-icons.mjs?v=18';
 
 function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -6,13 +7,14 @@ function escapeHtml(value) {
 const dictUrl = (verb) => `/verb-dictionary.html?q=${encodeURIComponent(verb)}`;
 
 document.querySelector('#ke-count').textContent = String(KITCHEN_VERB_COUNT);
+document.querySelector('#ke-hero-art').innerHTML = KITCHEN_HERO_ART;
 
 document.querySelector('#ke-stage-nav').innerHTML = KITCHEN_STAGES.map((stage) => `
-    <a class="ke-stage-link" href="#ke-${stage.id}">${escapeHtml(stage.step)} · ${escapeHtml(stage.title)}</a>
+    <a class="ke-stage-link" data-stage="${stage.id}" href="#ke-${stage.id}"><span class="ke-stage-dot" aria-hidden="true"></span>${escapeHtml(stage.step)} · ${escapeHtml(stage.title)}</a>
 `).join('');
 
 document.querySelector('#ke-stages').innerHTML = KITCHEN_STAGES.map((stage) => `
-    <section class="ke-stage" id="ke-${stage.id}" aria-labelledby="ke-${stage.id}-title">
+    <section class="ke-stage" data-stage="${stage.id}" id="ke-${stage.id}" aria-labelledby="ke-${stage.id}-title">
         <header class="ke-stage-head">
             <span class="ke-stage-step">${escapeHtml(stage.step)}</span>
             <h2 class="ke-stage-title" id="ke-${stage.id}-title">${escapeHtml(stage.title)} <span lang="en">${escapeHtml(stage.en)}</span></h2>
@@ -22,6 +24,7 @@ document.querySelector('#ke-stages').innerHTML = KITCHEN_STAGES.map((stage) => `
             ${stage.verbs.map((item) => `
                 <li class="ke-card">
                     <div class="ke-card-top">
+                        <span class="ke-icon">${KITCHEN_ICONS[item.v] || ''}</span>
                         <a class="ke-verb" href="${dictUrl(item.v)}" lang="en">${escapeHtml(item.v)}</a>
                         <button type="button" class="ke-speak" data-say="${escapeHtml(item.v)}" aria-label="${escapeHtml(item.v)} 발음 듣기">🔊</button>
                     </div>

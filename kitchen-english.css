@@ -4,7 +4,7 @@
 
 body {
     margin: 0;
-    background: #ffffff;
+    background: #FAF8F3;
     color: #202b27;
     font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Noto Sans KR', sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -76,7 +76,7 @@ body {
     margin: 0 -20px 8px;
     padding: 10px 20px;
     overflow-x: auto;
-    background: rgba(255, 255, 255, .94);
+    background: rgba(250, 248, 243, .94);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     scrollbar-width: none;
@@ -205,4 +205,119 @@ body {
     .ke-stage-nav { margin: 0 -16px 4px; padding: 10px 16px; }
     .ke-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
     .ke-verb { font-size: 19px; }
+}
+
+/* =====================================================================
+   v18 — 따뜻한 주방 테마: 크림 배경 히어로, 단계별 색, 동사별 일러스트
+   ===================================================================== */
+[data-stage="prep"]  { --stage-bg: #E8F8F2; --stage-point: #0D9488; }
+[data-stage="mix"]   { --stage-bg: #FEF7E6; --stage-point: #D97706; }
+[data-stage="heat"]  { --stage-bg: #FFF1ED; --stage-point: #FF6648; }
+[data-stage="serve"] { --stage-bg: #EBF3F4; --stage-point: #053A41; }
+
+/* ---------- 히어로 배너 ---------- */
+.ke-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 24px;
+    margin: 8px 0 18px;
+    padding: 28px 32px;
+    border-radius: 24px;
+    background:
+        radial-gradient(circle at 1px 1px, rgba(5, 58, 65, .06) 1px, transparent 1.4px) 0 0 / 16px 16px,
+        linear-gradient(135deg, #FFFDF8, #F6F0E3);
+    border: 1px solid rgba(5, 58, 65, .07);
+    box-shadow: 0 10px 30px rgba(120, 90, 40, .08);
+}
+.ke-hero .ke-kicker,
+.ke-hero .ke-title,
+.ke-hero .ke-intro,
+.ke-hero .ke-help { text-align: left; margin-left: 0; margin-right: 0; }
+.ke-hero .ke-kicker { margin-top: 0; }
+.ke-hero-line {
+    margin: 0 0 12px;
+    color: #053A41;
+    font-size: clamp(17px, 2.4vw, 21px);
+    font-weight: 700;
+    line-height: 1.5;
+    word-break: keep-all;
+}
+.ke-hero .ke-intro { font-size: 14.5px; font-weight: 600; color: #3f4a45; }
+.ke-hero .ke-help { margin-bottom: 0; }
+.ke-hero-art svg { display: block; width: 220px; height: auto; }
+
+/* ---------- 단계 바로가기: 각 단계 포인트 색 ---------- */
+.ke-stage-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--stage-bg);
+    border-color: transparent;
+    color: var(--stage-point);
+    transition: background-color .15s ease, color .15s ease, transform .12s ease;
+}
+.ke-stage-link:hover {
+    background: var(--stage-point);
+    border-color: var(--stage-point);
+    color: #FFFFFF;
+}
+.ke-stage-link:active { transform: scale(.96); }
+.ke-stage-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* ---------- 단계 헤더 ---------- */
+.ke-stage-step { background: var(--stage-point); }
+.ke-stage-count { color: var(--stage-point); }
+
+/* ---------- 카드: 흰 바탕은 유지, 상단 라인·아이콘 배지만 단계 색 ---------- */
+.ke-card {
+    position: relative;
+    overflow: hidden;
+    border-color: rgba(5, 58, 65, .08);
+}
+.ke-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 4px;
+    background: var(--stage-point);
+}
+.ke-card:hover { border-color: var(--stage-point); }
+.ke-card-top { justify-content: flex-start; gap: 12px; }
+.ke-card-top .ke-speak { margin-left: auto; }
+.ke-icon {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: var(--stage-bg);
+    color: var(--stage-point);
+    transition: transform .2s cubic-bezier(.34, 1.56, .64, 1);
+}
+.ke-icon svg { width: 44px; height: 44px; }
+.ke-card:hover .ke-icon { transform: rotate(-6deg) scale(1.06); }
+.ke-meaning { color: var(--stage-point); }
+.ke-more { background: var(--stage-point); }
+.ke-more:hover { background: #FF6648; }
+[data-stage="heat"] .ke-more:hover { background: #053A41; }
+.ke-speak { background: var(--stage-bg); }
+
+@media (max-width: 720px) {
+    .ke-hero { grid-template-columns: minmax(0, 1fr); padding: 22px 20px; gap: 12px; }
+    .ke-hero-art { order: -1; }
+    .ke-hero-art svg { width: 170px; }
+}
+@media (max-width: 560px) {
+    .ke-icon { width: 50px; height: 50px; border-radius: 14px; }
+    .ke-icon svg { width: 40px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ke-card:hover .ke-icon { transform: none; }
 }
