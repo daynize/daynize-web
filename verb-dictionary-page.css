@@ -311,3 +311,60 @@ body {
         margin-left: 0;
     }
 }
+
+/* ---------- 플로팅 '위로 가기' 버튼 ---------- */
+.vdp-to-top {
+    position: fixed;
+    right: 20px;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    z-index: 900;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    border-radius: 50%;
+    background: #053A41;
+    color: #FFFFFF;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(5, 58, 65, .28), 0 2px 4px rgba(0, 0, 0, .08);
+    opacity: 0;
+    transform: translateY(16px) scale(.9);
+    pointer-events: none;
+    transition: opacity .25s ease, transform .25s ease, background-color .2s ease, box-shadow .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+.vdp-to-top.is-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+}
+@media (hover: hover) {
+    .vdp-to-top.is-visible:hover {
+        background: #FF6648;
+        box-shadow: 0 8px 22px rgba(255, 102, 72, .38);
+        transform: translateY(-2px) scale(1);
+    }
+}
+/* 모바일 터치 피드백: 누르는 순간 오렌지 + 살짝 눌림 */
+.vdp-to-top.is-visible:active,
+.vdp-to-top.is-pressed {
+    background: #FF6648;
+    transform: scale(.92);
+    box-shadow: 0 3px 10px rgba(255, 102, 72, .35);
+}
+.vdp-to-top:focus-visible {
+    outline: 3px solid #FF6648;
+    outline-offset: 3px;
+}
+/* 스피킹 퀴즈 오버레이가 열리면 우측 하단 '남은 카드' 배지와 겹치지 않게 숨긴다(JS에서도 같은 처리). */
+body:has(.sq-open) .vdp-to-top,
+.vdp-to-top.is-quiz-hidden {
+    opacity: 0 !important;
+    transform: translateY(16px) scale(.9) !important;
+    pointer-events: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    .vdp-to-top { transition: opacity .15s linear; transform: none; }
+}

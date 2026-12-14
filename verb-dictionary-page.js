@@ -1,9 +1,9 @@
 import {
     ALL_ENTRIES, PATTERNS, PATTERN_GROUPS,
     isFree, buildSentence, buildExternalEntry,
-} from './verb-dictionary-data.mjs?v=10';
+} from './verb-dictionary-data.mjs?v=11';
 import { getAccessState, requireActionAccess } from './auth-paywall-guard.js';
-import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs?v=10';
+import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs?v=11';
 
 const DICTIONARY_API_BASE = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
 // auth-paywall-guard.js의 API_BASE와 동일한 규칙(로컬 개발 시 :8081, 운영은 api.daynize.co.kr) —
@@ -352,3 +352,40 @@ searchForm.addEventListener('submit', (event) => {
     triggerSearchSubmit(searchInput.value);
 });
 searchInput.addEventListener('search', () => triggerSearchSubmit(searchInput.value));
+
+// ---------- 플로팅 '위로 가기' 버튼 ----------
+// 200px 이상 내려가면 나타나고, 스피킹 퀴즈 오버레이(.sq-open)가 열려 있는 동안에는
+// 우측 하단 '남은 카드 N장' 배지와 겹치지 않도록 숨긴다.
+(function setupToTopButton() {
+    const btn = document.querySelector('#vdp-to-top');
+    if (!btn) return;
+    let quizOpen = false;
+    let ticking = false;
+    function update() {
+        ticking = false;
+        const show = window.scrollY >= 200 && !quizOpen;
+        btn.classList.toggle('is-visible', show);
+        btn.classList.toggle('is-quiz-hidden', quizOpen);
+        btn.setAttribute('aria-hidden', String(!show));
+        btn.tabIndex = show ? 0 : -1;
+    }
+    window.addEventListener('scroll', () => {
+        if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    // 퀴즈 루트에 sq-open 클래스가 붙고 떨어지는 것을 감시한다.
+    new MutationObserver(() => {
+        const open = !!document.querySelector('.sq-open');
+        if (open !== quizOpen) { quizOpen = open; update(); }
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
+    // 터치 피드백: 손가락이 닿는 순간 바로 눌림 상태를 보여준다(:active가 늦거나 안 걸리는 iOS 대비).
+    const release = () => btn.classList.remove('is-pressed');
+    btn.addEventListener('touchstart', () => btn.classList.add('is-pressed'), { passive: true });
+    btn.addEventListener('touchend', release, { passive: true });
+    btn.addEventListener('touchcancel', release, { passive: true });
+    btn.addEventListener('click', () => {
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+        release();
+    });
+    update();
+})();
