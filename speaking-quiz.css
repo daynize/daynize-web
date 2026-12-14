@@ -83,14 +83,31 @@
 }
 
 .sq-mute {
-    width: 36px;
+    position: relative;
+    min-width: 44px;
     height: 36px;
+    padding: 0 8px;
     border: none;
-    border-radius: 50%;
+    border-radius: 999px;
     background: #F8FAFC;
-    font-size: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: transform .12s ease, background-color .15s ease;
 }
+.sq-mute:active { transform: scale(.92); background: #FFE7E1; }
+.sq-vol-icon { font-size: 16px; line-height: 1; }
+.sq-vol-badge {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    color: #053A41;
+    font-variant-numeric: tabular-nums;
+}
+.sq-mute[data-level="OFF"] .sq-vol-badge { color: #FF6648; }
 
 .sq-stage {
     position: relative;
