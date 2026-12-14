@@ -367,6 +367,18 @@
     padding: 24px;
 }
 
+/* 실제 원인 발견: .sq-start-screen/.sq-result가 무조건 display:flex를 지정해 둔 탓에,
+   els.startScreen.hidden = true / els.result.hidden = true로 HTML hidden 속성을 켜도
+   아무 효과가 없었다 — 브라우저 기본 [hidden]{display:none} 규칙은 "사용자 에이전트"
+   출처라 우선순위가 가장 낮아서, 저작자(author) 스타일시트의 display:flex가 특이도
+   동률이어도 항상 이긴다. 그래서 (DOM 순서상 가장 뒤에 있던) .sq-result가 빈 흰 배경
+   그대로 전체를 덮어 "하얀 화면 + 우측 하단 배지만" 보이는 현상으로 나타났다. hidden
+   속성과 함께 쓰는 모든 .sq-* 블록은 이렇게 [hidden] 전용 규칙으로 명시적으로 다시
+   꺼줘야 한다. */
+.sq-start-screen[hidden] {
+    display: none;
+}
+
 .sq-start-verb {
     margin: 0;
     font-size: clamp(24px, 6vw, 34px);
@@ -409,6 +421,10 @@
     background: #FFFFFF;
     text-align: center;
     padding: 24px;
+}
+
+.sq-result[hidden] {
+    display: none;
 }
 
 .sq-result-stars {
