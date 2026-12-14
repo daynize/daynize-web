@@ -3284,6 +3284,8 @@
     <link rel="stylesheet" href="notes.css">
     <link rel="stylesheet" href="pop-article.css">
     <link rel="stylesheet" href="verb-dictionary.css">
+    <link rel="stylesheet" href="speaking-quiz.css?v=15">
+    <link rel="stylesheet" href="home-verb-quiz.css?v=15">
 </head>
 
 <body>
@@ -3301,6 +3303,7 @@
                 <a href="#lessons">동영상 강의</a>
                 <a href="#conversation">오늘의 회화</a>
                 <a href="#voice">음성 스튜디오</a>
+                <a href="/verb-dictionary.html">동사활용사전</a>
                 <button class="nav-account" type="button" data-account-action>로그인</button>
             </nav>
         </div>
@@ -3446,6 +3449,62 @@
                 <div class="hero-art">
                     <img class="hero-family-img" src="IMAGE/hero-family-cutout.webp?v=2"
                         alt="daynize 교재를 든 네 가족이 활짝 웃고 있는 모습" loading="lazy">
+                </div>
+            </div>
+        </section>
+
+        <section class="hvq-section" id="verb-quiz" aria-labelledby="hvq-title">
+            <div class="wrap">
+                <div class="hvq-card">
+                    <div class="hvq-main">
+                        <p class="hvq-pill">FEATURED · 실전 스피킹 훈련</p>
+                        <h2 class="hvq-title" id="hvq-title">동사활용사전 &amp; 5초 순발력 스피킹 퀴즈</h2>
+                        <p class="hvq-desc">200+ 핵심 동사와 19가지 실전 표현 패턴으로 5초 안에 말하기 훈련</p>
+                        <form class="hvq-search" id="hvq-search-form" role="search" action="/verb-dictionary.html">
+                            <label class="sr-only" for="hvq-search">동사 검색</label>
+                            <input class="hvq-search-input" id="hvq-search" name="q" type="search" autocomplete="off"
+                                autocapitalize="none" spellcheck="false" enterkeyhint="search"
+                                placeholder="동사를 입력하세요 (예: run, bake, celebrate, write)">
+                            <button class="hvq-search-btn" type="submit">검색</button>
+                        </form>
+                        <ul class="hvq-chips" id="hvq-chips" aria-label="추천 동사">
+                            <li><button type="button" class="hvq-chip" data-verb="run">run</button></li>
+                            <li><button type="button" class="hvq-chip" data-verb="bake">bake</button></li>
+                            <li><button type="button" class="hvq-chip" data-verb="celebrate">celebrate</button></li>
+                            <li><button type="button" class="hvq-chip" data-verb="write">write</button></li>
+                            <li><button type="button" class="hvq-chip" data-verb="refuse">refuse</button></li>
+                            <li><button type="button" class="hvq-chip" data-verb="visit">visit</button></li>
+                            <li><button type="button" class="hvq-chip" data-verb="apologize">apologize</button></li>
+                        </ul>
+                        <button type="button" class="hvq-cta" id="hvq-quiz-start">⚡ 5초 순발력 스피킹 퀴즈 시작</button>
+                        <p class="hvq-cta-note">검색창에 적은 동사로 시작해요 · 비워 두면 무료 체험 동사 get으로 바로 시작</p>
+                    </div>
+                    <div class="hvq-preview" aria-label="19가지 실전 동사활용 미리보기">
+                        <div class="hvq-preview-head">
+                            <span class="hvq-badge">19가지 실전 동사활용</span>
+                            <div class="hvq-deck" aria-hidden="true">
+                                <span></span><span></span><span>DAYNIZE</span>
+                                <em class="hvq-deck-count">남은 카드 19장</em>
+                            </div>
+                        </div>
+                        <ul class="hvq-examples">
+                            <li class="hvq-example">
+                                <span class="hvq-example-tag">현재진행</span>
+                                <p class="hvq-example-en" lang="en">He <b>is running</b> a small business.</p>
+                                <p class="hvq-example-ko">그는 작은 사업을 운영하고 있어.</p>
+                            </li>
+                            <li class="hvq-example">
+                                <span class="hvq-example-tag">하마터면</span>
+                                <p class="hvq-example-en" lang="en">He <b>almost ran</b> a small business.</p>
+                                <p class="hvq-example-ko">하마터면 그가 작은 사업을 운영할 뻔했어.</p>
+                            </li>
+                            <li class="hvq-example">
+                                <span class="hvq-example-tag">설마</span>
+                                <p class="hvq-example-en" lang="en"><b>Could</b> he <b>have run</b> a small business?</p>
+                                <p class="hvq-example-ko">설마 그가 작은 사업을 운영했을까?</p>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
             </div>
         </section>
@@ -4149,6 +4208,9 @@
     <script src="notes.js"></script>
     <script src="src/data/numbersCourseData.js"></script>
     <script type="module" src="verb-dictionary.js"></script>
+    <div id="speaking-quiz-root" hidden></div>
+    <div class="hvq-toast" id="hvq-toast" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="home-verb-quiz.js?v=15"></script>
     <script type="module">
         import { trackRecentLesson as saveLessonContext, saveRecentLesson } from './gemini-live-test/lesson-context.mjs';
         import { checkIsPaidUser, rememberMembershipEmail, forgetMembershipEmail } from './membership-status.js';

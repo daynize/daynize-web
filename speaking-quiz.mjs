@@ -1,6 +1,6 @@
 // '동사활용사전' 5초 순발력 스피킹 퀴즈. 기존 검색/19패턴 보기 화면은 건드리지 않고,
 // verb-dictionary-page.js가 이 모듈을 불러와 전용 오버레이로만 띄운다.
-import { PATTERNS, buildFirstPersonSentence } from './verb-dictionary-data.mjs?v=14';
+import { PATTERNS, buildFirstPersonSentence } from './verb-dictionary-data.mjs?v=15';
 
 const ROUND_SECONDS = 5; // 앞면: 돌출형 카운트다운(5->1)이 흐르는 구간
 const REVIEW_SECONDS = 3; // 뒷면: 정답/설명을 보여주는 차분한 리뷰 구간(일시정지 가능)

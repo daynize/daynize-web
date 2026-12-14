@@ -1,9 +1,9 @@
 import {
     ALL_ENTRIES, PATTERNS, PATTERN_GROUPS,
     isFree, buildSentence, buildExternalEntry,
-} from './verb-dictionary-data.mjs?v=14';
+} from './verb-dictionary-data.mjs?v=15';
 import { getAccessState, requireActionAccess } from './auth-paywall-guard.js';
-import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs?v=14';
+import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs?v=15';
 
 const DICTIONARY_API_BASE = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
 // auth-paywall-guard.js의 API_BASE와 동일한 규칙(로컬 개발 시 :8081, 운영은 api.daynize.co.kr) —
@@ -352,6 +352,15 @@ searchForm.addEventListener('submit', (event) => {
     triggerSearchSubmit(searchInput.value);
 });
 searchInput.addEventListener('search', () => triggerSearchSubmit(searchInput.value));
+
+// 메인 페이지 검색창/추천 칩에서 /verb-dictionary.html?q=단어 로 넘어오면 바로 검색해 보여준다.
+{
+    const initialQuery = new URLSearchParams(location.search).get('q');
+    if (initialQuery && initialQuery.trim()) {
+        searchInput.value = initialQuery.trim();
+        triggerSearchSubmit(initialQuery);
+    }
+}
 
 // ---------- 플로팅 '위로 가기' 버튼 ----------
 // 200px 이상 내려가면 나타나고, 스피킹 퀴즈 오버레이(.sq-open)가 열려 있는 동안에는
