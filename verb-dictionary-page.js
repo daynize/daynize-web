@@ -277,14 +277,14 @@ wordSpeakBtn.addEventListener('click', () => {
     if (currentEntry) speakWithAudio(currentEntry.b, currentAudioUrl, 0.95);
 });
 
-// ---------- 3단계: 17가지 변형을 그룹별로 한 번에 전부 펼친다 ----------
+// ---------- 3단계: 19가지 변형을 그룹별로 한 번에 전부 펼친다 ----------
 function renderResultCard(target, pattern, labelPrefix = '') {
     const s = buildSentence(currentEntry, pattern);
     const enHtml = s.enParts.map((part) => {
         if (part.t === 'engine') return `<span class="vdp-en-engine">${part.v}</span>`;
         if (part.t === 'verb') return `<span class="vdp-en-verb">${part.v}</span>`;
         return `<span class="vdp-en-plain">${part.v}</span>`;
-    }).join(' ').replace(/\s+([.,])/g, '$1');
+    }).join(' ').replace(/\s+([.,?])/g, '$1');
     target.innerHTML = `
         ${labelPrefix}
         <p class="vdp-ko-sentence">${s.koPrefix}<strong class="vdp-ko-ending">${s.koEnding}</strong></p>

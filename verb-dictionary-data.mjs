@@ -129,7 +129,14 @@ export function koStem(gloss) {
     return primary.endsWith('다') ? primary.slice(0, -1) : primary;
 }
 
-// ---------- 16가지 한국어 말끝 패턴 ----------
+// 거의 모든 패턴은 주어를 "그는"/"나는"(토픽 조사 '는') 그대로 쓰지만, "설마 ~했을까?"처럼
+// 되묻는 문장이나 "하마터면 ~할 뻔했어"처럼 주어를 강조하는 문장은 주격 조사 '가'(내가/그가)가
+// 자연스럽다. 이 두 경우에만 pattern.koSubject로 오버라이드한다.
+function toGaSubject(subjectKo) {
+    return subjectKo === '나는' ? '내가' : '그가';
+}
+
+// ---------- 19가지 한국어 말끝 패턴 ----------
 // forms = [base, 3인칭단수, 과거, 과거분사, -ing]
 export const PATTERN_GROUPS = [
     { id: 1, title: '사실의 시간' },
@@ -245,6 +252,31 @@ export const PATTERNS = [
         en: (f) => [{ t: 'engine', v: "can't have" }, { t: 'verb', v: f[3] }],
         liaison: '"can\'t have"는 t를 분명히 끊어 발음해야 can have와 구별돼요.',
         nuance: '그럴 리가 없다고 딱 잘라 부정할 때 씁니다.',
+    },
+    {
+        id: 18, group: 3, koLabel: '설마 ~했을까? (반문/의심)', grammarTag: '반문: Could + 주어 + have + V-pp?',
+        koQualifier: '설마 ',
+        koSubject: toGaSubject,
+        ko: (stem) => `${pastStem(stem)}을까?`,
+        // 의문문 어순(Could가 맨 앞, 주어가 중간)이라 기본 "주어+엔진+동사" 조립으로는 못 만든다.
+        buildEn: (f, subjectEn, completion) => [
+            { t: 'engine', v: 'Could' },
+            { t: 'subject', v: subjectEn === 'I' ? 'I' : subjectEn.toLowerCase() },
+            { t: 'engine', v: 'have' },
+            { t: 'verb', v: f[3] },
+            { t: 'plain', v: `${completion}?` },
+        ],
+        liaison: '"Could ... have"는 끊어 말하지 않고 "쿠다이해브"처럼 주어까지 한 호흡에 이어 말해요.',
+        nuance: '설마 그랬을까 싶어 믿기지 않는 마음으로 스스로에게 되물을 때 씁니다.',
+    },
+    {
+        id: 19, group: 3, koLabel: '하마터면 ~할 뻔했어 (아찔/근접)', grammarTag: '아찔한 근접: almost + V-past',
+        koQualifier: '하마터면 ',
+        koSubject: toGaSubject,
+        ko: (stem) => `${withRieulOrEul(stem, '을 뻔했어', ' 뻔했어')}.`,
+        en: (f) => [{ t: 'engine', v: 'almost' }, { t: 'verb', v: f[2] }],
+        liaison: '"almost"의 t는 거의 들리지 않고 뒷말과 가볍게 이어져 "올모스트 리퓨즈드"처럼 들려요.',
+        nuance: '하마터면 그렇게 될 뻔했던 아찔한 순간을 돌아보며 가슴을 쓸어내릴 때 씁니다.',
     },
     {
         id: 15, group: 4, koLabel: '예전엔 ~하곤 했어', grammarTag: '과거 습관: used to + V',
@@ -491,12 +523,18 @@ export function isFree(base) {
 export function buildSentence(entry, pattern, subjectKo = '그는', subjectEn = 'He') {
     const stem = koStem(entry.k);
     const koEnding = pattern.ko(stem); // 패턴마다 바뀌는 "말끝" 부분 전체(동사+어미)
-    const enParts = pattern.en(entry.f);
     const completion = entry.c ? ` ${entry.c}` : '';
+    // 대부분의 패턴은 "주어+엔진+동사+완성어+마침표" 기본 어순을 그대로 쓰지만, "Could ~ have ~?"
+    // 처럼 주어가 문장 중간에 끼어드는 의문문 어순은 pattern.buildEn으로 완전히 새로 조립한다.
+    const enParts = pattern.buildEn
+        ? pattern.buildEn(entry.f, subjectEn, completion)
+        : [{ t: 'subject', v: `${subjectEn} ` }, ...pattern.en(entry.f), { t: 'plain', v: `${completion}.` }];
+    const resolvedSubjectKo = pattern.koSubject ? pattern.koSubject(subjectKo) : subjectKo;
+    const koQualifier = pattern.koQualifier || '';
     return {
-        koPrefix: `${subjectKo} `,
+        koPrefix: `${koQualifier}${resolvedSubjectKo} `,
         koEnding,
-        enParts: [{ t: 'subject', v: `${subjectEn} ` }, ...enParts, { t: 'plain', v: `${completion}.` }],
+        enParts,
         liaison: pattern.liaison,
         nuance: pattern.nuance,
     };

@@ -1,4 +1,4 @@
-// '동사활용사전' 5초 순발력 스피킹 퀴즈. 기존 검색/17패턴 보기 화면은 건드리지 않고,
+// '동사활용사전' 5초 순발력 스피킹 퀴즈. 기존 검색/19패턴 보기 화면은 건드리지 않고,
 // verb-dictionary-page.js가 이 모듈을 불러와 전용 오버레이로만 띄운다.
 import { PATTERNS, buildFirstPersonSentence } from './verb-dictionary-data.mjs';
 
@@ -82,8 +82,16 @@ export function gradeAnswer(recognizedRaw, { corePhrase, coreChunk }) {
 // ---------- 카드 한 장의 문제/정답 데이터 ----------
 function buildCard(entry, pattern) {
     const s = buildFirstPersonSentence(entry, pattern);
-    const engineAndVerb = s.enParts.filter((p) => p.t === 'engine' || p.t === 'verb').map((p) => p.v).join(' ');
-    const fullEn = s.enParts.map((p) => p.v).join(' ').replace(/\s+/g, ' ').replace(/\s+([.,])/g, '$1').trim();
+    // 주어+엔진+동사를 "실제 등장 순서 그대로" 모은다(완성어·구두점 제외 — 완성어까지는
+    // 말하지 않아도 정답으로 인정). "Could I have ~?"처럼 주어가 문장 중간에 끼어드는
+    // 패턴도 있어서, 주어를 항상 맨 앞이라 가정하고 따로 떼어내면 그 패턴만 어순이 깨져
+    // 채점이 어긋난다 — 그래서 coreChunk도 corePhrase와 같은 값을 쓴다. 부분 일치(.includes)는
+    // 사용자가 완성어를 덧붙여 말해도(“...refused the request”) 그 앞부분만으로 여전히
+    // 통과하게 해주고, 전체 유사도 채점은 주어를 통째로 빠뜨린 경우까지 관대하게 봐준다.
+    const corePhrase = normalizeForGrading(
+        s.enParts.filter((p) => p.t === 'subject' || p.t === 'engine' || p.t === 'verb').map((p) => p.v).join(' ')
+    );
+    const fullEn = s.enParts.map((p) => p.v).join(' ').replace(/\s+/g, ' ').replace(/\s+([.,?])/g, '$1').trim();
     return {
         pattern,
         koFront: `${s.koPrefix}${s.koEnding}`,
@@ -91,8 +99,8 @@ function buildCard(entry, pattern) {
         liaison: s.liaison,
         nuance: s.nuance,
         grammarTag: pattern.grammarTag,
-        corePhrase: normalizeForGrading(`i ${engineAndVerb}`),
-        coreChunk: normalizeForGrading(engineAndVerb),
+        corePhrase,
+        coreChunk: corePhrase,
     };
 }
 
@@ -106,6 +114,10 @@ function createSoundEngine() {
     let masterGain = null;
     let muted = false;
     try { muted = localStorage.getItem(MUTE_KEY) === 'true'; } catch { /* storage may be unavailable */ }
+    // 0.0~1.0 음량 비율. masterGain으로도 음량을 걸지만, 일부 모바일 브라우저(특히 iOS Safari)는
+    // GainNode만으로는 출력이 확실히 줄지 않는 경우가 있어 — 그래서 각 효과음의 실제 진폭
+    // (피크 gain 값) 자체에도 이 비율을 직접 곱해서 이중으로 적용한다.
+    let volume = muted ? 0 : 1;
 
     function ensureContext() {
         if (ctx) return ctx;
@@ -113,12 +125,17 @@ function createSoundEngine() {
         if (!AudioCtx) return null;
         ctx = new AudioCtx();
         masterGain = ctx.createGain();
-        masterGain.gain.value = muted ? 0 : 1;
+        masterGain.gain.value = volume;
         masterGain.connect(ctx.destination);
         return ctx;
     }
     function resumeIfNeeded(audioCtx) {
         if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+    // 모바일 터치 제스처 핸들러에서 직접 호출 — 컨텍스트가 없으면 만들고, suspended면 즉시 깨운다.
+    function wake() {
+        const audioCtx = ensureContext();
+        if (audioCtx) resumeIfNeeded(audioCtx);
     }
     function playShhhk() {
         const audioCtx = ensureContext();
@@ -135,7 +152,7 @@ function createSoundEngine() {
         filter.type = 'highpass';
         filter.frequency.value = 2200;
         const gain = audioCtx.createGain();
-        gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.22 * volume, audioCtx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
         noise.connect(filter).connect(gain).connect(masterGain);
         noise.start();
@@ -150,7 +167,7 @@ function createSoundEngine() {
         osc.type = 'square';
         osc.frequency.setValueAtTime(1500, t0);
         const gain = audioCtx.createGain();
-        gain.gain.setValueAtTime(0.12, t0);
+        gain.gain.setValueAtTime(0.12 * volume, t0);
         gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.06);
         osc.connect(gain).connect(masterGain);
         osc.start(t0);
@@ -170,14 +187,14 @@ function createSoundEngine() {
             osc.type = success ? 'triangle' : 'sine';
             osc.frequency.setValueAtTime(freq, t);
             const gain = audioCtx.createGain();
-            gain.gain.setValueAtTime(0.18, t);
+            gain.gain.setValueAtTime(0.18 * volume, t);
             gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
             osc.connect(gain).connect(masterGain);
             osc.start(t);
             osc.stop(t + 0.22);
         });
     }
-    /** 17장 완주 결과 모달 등장 효과음 — 짧은 3음 상승 팡파르. */
+    /** 전체 카드 완주 결과 모달 등장 효과음 — 짧은 3음 상승 팡파르. */
     function playComplete() {
         const audioCtx = ensureContext();
         if (!audioCtx) return;
@@ -189,7 +206,7 @@ function createSoundEngine() {
             osc.type = 'triangle';
             osc.frequency.setValueAtTime(freq, t);
             const gain = audioCtx.createGain();
-            gain.gain.setValueAtTime(0.2, t);
+            gain.gain.setValueAtTime(0.2 * volume, t);
             gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
             osc.connect(gain).connect(masterGain);
             osc.start(t);
@@ -198,6 +215,7 @@ function createSoundEngine() {
     }
     return {
         init: ensureContext,
+        wake,
         playShhhk,
         playTick,
         playFlip,
@@ -205,8 +223,9 @@ function createSoundEngine() {
         get muted() { return muted; },
         setMuted(value) {
             muted = !!value;
+            volume = muted ? 0 : 1;
             try { localStorage.setItem(MUTE_KEY, String(muted)); } catch { /* storage may be unavailable */ }
-            if (masterGain) masterGain.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.01);
+            if (masterGain) masterGain.gain.setTargetAtTime(volume, ctx.currentTime, 0.01);
         },
     };
 }
@@ -323,14 +342,14 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
             <div class="sq-topbar">
                 <button type="button" class="sq-close" aria-label="퀴즈 닫기">✕</button>
                 <div class="sq-combo" id="sq-combo" hidden></div>
-                <div class="sq-progress" id="sq-progress">1 / 17</div>
+                <div class="sq-progress" id="sq-progress">1 / ${PATTERNS.length}</div>
                 <div class="sq-score">SCORE <strong id="sq-score">0</strong></div>
                 <button type="button" class="sq-mute" id="sq-mute" aria-pressed="false" aria-label="효과음 끄기">🔊</button>
             </div>
             <div class="sq-stage">
                 <div class="sq-countdown" id="sq-countdown" aria-hidden="true"></div>
                 <div class="sq-deck" id="sq-deck" aria-hidden="true"></div>
-                <div class="sq-deck-count" id="sq-deck-count">남은 카드 17장</div>
+                <div class="sq-deck-count" id="sq-deck-count">남은 카드 ${PATTERNS.length}장</div>
                 <div class="sq-card-stage" id="sq-card-stage"></div>
             </div>
             <div class="sq-answer-row">
@@ -345,7 +364,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
             </div>
             <div class="sq-start-screen" id="sq-start-screen">
                 <p class="sq-start-verb" id="sq-start-verb"></p>
-                <p class="sq-start-desc">동사 하나, 17가지 패턴. 5초 안에 "I"로 바로 말해보세요.</p>
+                <p class="sq-start-desc">동사 하나, ${PATTERNS.length}가지 패턴. 5초 안에 "I"로 바로 말해보세요.</p>
                 <button type="button" class="sq-start-btn" id="sq-start-btn">⚡ 시작하기</button>
             </div>
             <div class="sq-result" id="sq-result" hidden></div>
@@ -380,6 +399,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
     els.mute.setAttribute('aria-pressed', String(sound.muted));
     els.mute.addEventListener('click', () => {
         sound.setMuted(!sound.muted);
+        sound.wake();
         els.mute.textContent = sound.muted ? '🔇' : '🔊';
         els.mute.setAttribute('aria-pressed', String(sound.muted));
     });
@@ -394,8 +414,19 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
     let closed = false;
     let onCloseCallback = null;
 
-    function renderDeck(remaining) {
+    // 우측 하단 "남은 카드 N장" 배지 — querySelector로 직접 잡은 els.deckCount에 매번
+    // 무조건 textContent를 다시 써넣는다. 모바일 WebKit에서는 바로 옆 .sq-deck의 transform이
+    // 계속 바뀌는 동안, 변화가 없어 보이는 형제 엘리먼트의 텍스트 리페인트를 건너뛰는 경우가
+    // 있어 — 그래서 strong forcing 차원에서 레이아웃을 강제로 한 번 읽어(offsetWidth) 리플로우를
+    // 일으킨다. CSS 쪽에서도 .sq-deck-count에 자체 컴포지팅 레이어(translateZ(0))를 줘서
+    // 이웃 transform과 리페인트가 뒤섞이지 않게 한다.
+    function updateDeckBadge(remaining) {
         els.deckCount.textContent = `남은 카드 ${remaining}장`;
+        void els.deckCount.offsetWidth;
+    }
+
+    function renderDeck(remaining) {
+        updateDeckBadge(remaining);
         const total = state?.total || remaining || 1;
         const fraction = Math.max(0, Math.min(1, remaining / total));
         const ghostCount = Math.min(remaining, 6);
@@ -578,6 +609,10 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
                     setTimeout(() => {
                         if (!success) state.deck.push(card); // 다시 덱 맨 아래로
                         state.index += 1;
+                        // PASS/TRY AGAIN으로 카드가 실제로 퇴장하는 이 시점에도 배지를 한 번 더
+                        // 직접 갱신한다 — 다음 drawNextCard()의 renderDeck() 호출을 기다리지 않고
+                        // 바로 지금 숫자가 줄어든 걸 보여준다.
+                        updateDeckBadge(state.deck.length - state.index);
                         drawNextCard();
                     }, 420);
                 },
@@ -652,6 +687,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         activeReview = null;
         const deck = shuffle(PATTERNS).map((p) => buildCard(entry, p));
         state = { entry, deck, total: deck.length, index: 0, score: 0, combo: 0, comboMax: 0, results: [], lastHeard: '' };
+        updateDeckBadge(deck.length); // 템플릿의 정적 초기값에 기대지 않고 시작 시점에 바로 정확한 숫자로 덮어쓴다
         els.cardStage.innerHTML = '';
         els.mic.hidden = true;
         els.transcript.textContent = '';
@@ -668,7 +704,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         els.startBtn.onclick = () => {
             // 동기 호출 순서가 핵심: 이 click 핸들러 "안에서" 바로 오디오 컨텍스트를 깨우고
             // SpeechRecognition을 최초 기동해야 iOS/Android가 진짜 사용자 제스처로 인식한다.
-            sound.init();
+            sound.wake();
             initSpeechGrader();
             els.startScreen.hidden = true;
             drawNextCard();
