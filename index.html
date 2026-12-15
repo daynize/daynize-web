@@ -709,77 +709,22 @@
             font-style: normal;
         }
 
-        /* 히어로 영문 2줄 타이틀("Spoonic English" / "Spoonful Lesson"). 글꼴·굵기·색상은 h1의
-           기존 값을 그대로 물려받아(큰 타이포그래피 느낌과 딥그린 컬러 유지) 폰트 크기·줄 간격만
-           다시 잡고, 한글 타이틀의 글자 사이 간격 늘리기(h1 span의 inter-character justify)
-           트릭은 영문에는 맞지 않아 이 안에서만 되돌린다 — 두 줄 다 완전히 같은 스타일이다. */
-        .hero-title-en {
-            /* .section-title(아래 "이해할수록 몰입되는 순간" 등)의 clamp(32px, 4vw, 48px)보다
-               최소/비례/최대 세 값이 전부 크거나 같아, 어떤 화면 폭에서도 이 타이틀이 그보다
-               작아지지 않는다. */
-            font-size: clamp(34px, 4.4vw, 54px);
-            line-height: 1.22;
-            text-transform: uppercase;
+        /* 히어로 한글 2줄 타이틀("동사가 잡히면" / "영어가 잡힌다"). 글꼴·굵기·색상은 h1의
+           기존 값(고운바탕 Bold, --ink)을 그대로 물려받고 크기·행간만 한글 두 줄에 맞춘다.
+           h1 span의 글자 사이 늘리기(inter-character justify) 트릭은 여기선 쓰지 않는다 —
+           각 줄은 자기 글자 폭만큼만 차지하고, 줄 안에서 끊기지 않는다(nowrap). */
+        .hero-title-ko {
+            font-size: clamp(42px, 5.2vw, 66px);
+            line-height: 1.24;
+            letter-spacing: -.02em;
+            word-break: keep-all;
         }
 
-        .hero-title-en span {
-            display: block;
-            /* 포스트잇이 단어("ENGLISH"/"LESSON") 오른쪽 끝에 쏙 붙게 하려면, 줄 박스 자체가
-               실제 글자 폭만큼만 차지해야 한다(기존 width: auto는 컨테이너 전체 폭으로 늘어나
-               버려서, 우측 하단에 꽂는 절대위치 배지가 글자에서 멀리 떨어진 빈 공간에 가버린다).
-               행간·하단 여백은 건드리지 않고 그대로 타이트하게 둔다 — 배지는 기존 줄 바로
-               옆/아래의 빈 여백 위에 얹히는 작은 오버레이일 뿐, 레이아웃 공간을 추가로
-               차지하지 않는다. */
-            width: fit-content;
-            white-space: normal;
-            text-align-last: auto;
-            text-justify: auto;
-            font-size: inherit;
-            font-weight: inherit;
-            color: inherit;
-            line-height: inherit;
-            position: relative;
-        }
-
-        /* "h1 span"(위, 지난 주 영어용 공용 규칙)과 ".hero-title-en span"(바로 위)이 둘 다
-           display/width/white-space를 지정하는데, 이 배지도 h1 안의 span이라 두 규칙에 전부
-           걸린다. ".hero-title-en span"은 클래스 1개+태그 1개(0,1,1)라서 클래스 1개짜리
-           ".hero-title-sticky"(0,1,0)보다 더 세다 — 그래서 배지가 inline-block이 아니라
-           display:block으로 눌리고, width도 auto로 강제되어 타이틀 칼럼 전체 폭으로 늘어나
-           버렸다(실제로 운영 사이트에서 확인된 버그). ".hero-title-en .hero-title-sticky"처럼
-           클래스 2개(0,2,0)로 선택자를 더 세게 만들어야 이 배지의 display/width/white-space가
-           전부 확실히 이긴다. */
-        .hero-title-en .hero-title-sticky {
-            position: absolute;
-            width: fit-content;
-            right: -8px;
-            bottom: -10px;
-            display: inline-block;
-            padding: 3px 10px;
-            border-radius: 2px;
-            box-shadow: 1px 2px 5px rgba(0, 0, 0, .08);
-            font-family: var(--sans);
-            font-size: 17px;
-            font-weight: 600;
-            line-height: 1.3;
-            letter-spacing: 0;
-            text-transform: none;
-            text-align-last: auto;
-            text-justify: auto;
-            color: #1E293B;
+        .hero-title-ko span {
+            width: auto;
             white-space: nowrap;
-            pointer-events: none;
-        }
-
-        .hero-title-en .hero-title-sticky-english {
-            background: #FFC40C;
-            transform: rotate(-2deg);
-        }
-
-        .hero-title-en .hero-title-sticky-lesson {
-            right: -6px;
-            background: #FFC40C;
-            transform: rotate(2deg);
+            text-align-last: auto;
+            text-justify: auto;
         }
 
         .hero-desc {
@@ -3063,14 +3008,8 @@
                 max-width: 620px;
             }
 
-            .hero-title-en {
-                font-size: clamp(34px, 5vw, 50px);
-            }
-
-            .hero-title-en .hero-title-sticky {
-                padding: 3px 8px;
-                font-size: 12px;
-                bottom: -8px;
+            .hero-title-ko {
+                font-size: clamp(40px, 6.4vw, 58px);
             }
 
             .hero-art {
@@ -3123,14 +3062,8 @@
                 font-size: clamp(46px, 13.5vw, 60px);
             }
 
-            .hero-title-en {
-                font-size: clamp(34px, 8vw, 48px);
-            }
-
-            .hero-title-en .hero-title-sticky {
-                padding: 3px 7px;
-                font-size: 11px;
-                bottom: -7px;
+            .hero-title-ko {
+                font-size: clamp(34px, 11vw, 48px);
             }
 
             .flip-touch-badge {
@@ -3285,7 +3218,7 @@
     <link rel="stylesheet" href="pop-article.css">
     <link rel="stylesheet" href="verb-dictionary.css">
     <link rel="stylesheet" href="speaking-quiz.css?v=18">
-    <link rel="stylesheet" href="home-verb-quiz.css?v=18">
+    <link rel="stylesheet" href="home-verb-quiz.css?v=21">
 </head>
 
 <body>
@@ -3438,11 +3371,11 @@
         <section class="hero" id="top" aria-labelledby="hero-title">
             <div class="wrap hero-grid">
                 <div class="hero-copy">
-                    <p class="hero-kicker">천천히, 그러나 분명하게</p>
-                    <h1 id="hero-title" class="hero-title-en"><span>Spoonic English<span class="hero-title-sticky hero-title-sticky-english" aria-hidden="true">가벼운 영어</span></span><span>Spoonful Lesson<span class="hero-title-sticky hero-title-sticky-lesson" aria-hidden="true">꽉 찬 수업</span></span></h1>
-                    <p class="hero-desc">배운 만큼 자신감이 되고, 지나온 시간만큼 나만의 이야기가 됩니다. 오늘의 한 문장을 함께 시작해요.</p>
+                    <p class="hero-kicker">단어 암기하고 동사 써먹기</p>
+                    <h1 id="hero-title" class="hero-title-ko"><span>동사가 잡히면</span><span>영어가 잡힌다</span></h1>
+                    <p class="hero-desc">말이 나오지 않는 이유는, 단어 뜻을 많이 알아도 동사를 다루지 못해서입니다. 핵심 동사 200개로 내 생각과 감정까지 5초 만에 영어로 뱉어보세요.</p>
                     <div class="button-row">
-                        <a class="button" href="#lessons">이번 주 수업 만나기 <span aria-hidden="true">→</span></a>
+                        <a class="button" href="#verb-quiz">5초 동사 스피킹 체험하기 <span aria-hidden="true">→</span></a>
                         <a class="button secondary" href="#conversation">오늘의 회화 보기</a>
                     </div>
                 </div>
@@ -3457,9 +3390,9 @@
             <div class="wrap">
                 <div class="hvq-card">
                     <div class="hvq-main">
-                        <p class="hvq-pill">FEATURED · 실전 스피킹 훈련</p>
-                        <h2 class="hvq-title" id="hvq-title">동사활용사전 &amp; 5초 순발력 스피킹 퀴즈</h2>
-                        <p class="hvq-desc">200+ 핵심 동사와 19가지 실전 표현 패턴으로 5초 안에 말하기 훈련</p>
+                        <p class="hvq-pill">핵심 솔루션 · 5초 동사 스피킹</p>
+                        <h2 class="hvq-title" id="hvq-title">동사 하나로 19가지 속마음 말하기</h2>
+                        <p class="hvq-desc">동사 하나만 입력해 보세요. '하고 있어'부터 '하마터면 ~할 뻔했어', '설마 ~했을까?'까지 19가지 실전 문장을 5초 안에 입으로 뱉게 됩니다.</p>
                         <form class="hvq-search" id="hvq-search-form" role="search" action="/verb-dictionary.html">
                             <label class="sr-only" for="hvq-search">동사 검색</label>
                             <input class="hvq-search-input" id="hvq-search" name="q" type="search" autocomplete="off"
@@ -3477,11 +3410,11 @@
                             <li><button type="button" class="hvq-chip" data-verb="apologize">apologize</button></li>
                         </ul>
                         <button type="button" class="hvq-cta" id="hvq-quiz-start">⚡ 5초 순발력 스피킹 퀴즈 시작</button>
-                        <p class="hvq-cta-note">검색창에 적은 동사로 시작해요 · 비워 두면 무료 체험 동사 get으로 바로 시작</p>
+                        <p class="hvq-cta-note">동사를 입력하거나 버튼(run, bake 등)을 눌러 바로 19가지 문장 훈련을 시작하세요</p>
                     </div>
-                    <div class="hvq-preview" aria-label="19가지 실전 동사활용 미리보기">
+                    <div class="hvq-preview" aria-label="동사 1개 → 19가지 실전 문장 미리보기">
                         <div class="hvq-preview-head">
-                            <span class="hvq-badge">19가지 실전 동사활용</span>
+                            <span class="hvq-badge">동사 1개 → 19가지 실전 문장</span>
                             <div class="hvq-deck" aria-hidden="true">
                                 <span></span><span></span><span>DAYNIZE</span>
                                 <em class="hvq-deck-count">남은 카드 19장</em>
@@ -4212,7 +4145,7 @@
     <script type="module" src="verb-dictionary.js"></script>
     <div id="speaking-quiz-root" hidden></div>
     <div class="hvq-toast" id="hvq-toast" role="status" aria-live="polite" hidden></div>
-    <script type="module" src="home-verb-quiz.js?v=20"></script>
+    <script type="module" src="home-verb-quiz.js?v=21"></script>
     <script type="module">
         import { trackRecentLesson as saveLessonContext, saveRecentLesson } from './gemini-live-test/lesson-context.mjs';
         import { checkIsPaidUser, rememberMembershipEmail, forgetMembershipEmail } from './membership-status.js';
