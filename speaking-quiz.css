@@ -430,6 +430,15 @@
     font-size: 15px;
 }
 
+/* 안드로이드(서버 채점)에서만 보이는 음성 전송 안내 */
+.sq-start-note {
+    max-width: 320px;
+    margin: 0;
+    color: #59635D;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
 .sq-start-btn {
     margin-top: 8px;
     padding: 14px 28px;
@@ -827,6 +836,7 @@
 }
 .sq-start-verb { color: #FFFFFF; }
 .sq-start-desc { color: rgba(255, 255, 255, .75); }
+.sq-start-note { color: rgba(255, 255, 255, .55); }
 .sq-start-btn { animation: sq-start-breathe 1.8s ease-in-out infinite; }
 @keyframes sq-start-breathe {
     0%, 100% { box-shadow: 0 10px 24px rgba(255, 102, 72, .35); }
