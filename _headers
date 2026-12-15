@@ -40,3 +40,24 @@
 
 /gemini-live-test/spotlight-bar.css
   Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+
+# HTML(페이지 자체)도 항상 새로 받게 한다 — 옛 index.html이 모바일 브라우저·인앱 웹뷰·CDN에
+# 남아 있으면 그 안의 구버전 ?v= 스크립트 주소까지 같이 살아남기 때문이다.
+# Cloudflare Pages는 /verb-dictionary 처럼 확장자 없는 주소로도 .html을 내주므로 둘 다 적는다.
+/
+  Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+
+/*.html
+  Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+
+/index.html
+  Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+
+/verb-dictionary
+  Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+
+/verb-dictionary.html
+  Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+
+/*.mjs
+  Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
