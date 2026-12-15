@@ -1,0 +1,26 @@
+/* 서브페이지 공통 학습 메뉴 — 헤더 바로 아래 한 줄. 360px에서도 4개가 줄바꿈 없이 들어간다. */
+.site-subnav {
+    display: flex;
+    justify-content: center;
+    gap: clamp(4px, 2vw, 14px);
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 12px 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.site-subnav::-webkit-scrollbar { display: none; }
+.site-subnav a {
+    flex: 0 0 auto;
+    padding: 8px clamp(5px, 1.6vw, 12px);
+    border-radius: 999px;
+    color: #59635d;
+    font-size: clamp(12.5px, 3.6vw, 14px);
+    font-weight: 700;
+    letter-spacing: -.02em;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.site-subnav a:hover { color: #FF6648; }
+.site-subnav a[aria-current="page"] { background: rgba(5, 58, 65, .08); color: #053A41; }
+@media (max-width: 340px) { .site-subnav { justify-content: flex-start; } }

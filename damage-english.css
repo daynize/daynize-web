@@ -1,0 +1,106 @@
+/* 상태·손상 영어 — 기본 디자인은 kitchen-english.css를 공유한다. 여기에는 6개 카테고리 색,
+   한국어 먼저 배치, 필터 탭, 퀴즈 버튼, 다크모드처럼 이 페이지에만 있는 것만 둔다. */
+[data-stage="all"]   { --stage-bg: #EBF3F4; --stage-point: #053A41; }
+[data-stage="crack"] { --stage-bg: #E8F8F2; --stage-point: #0B7A70; }
+[data-stage="bend"]  { --stage-bg: #FEF7E6; --stage-point: #A85A05; }
+[data-stage="tear"]  { --stage-bg: #FFF1ED; --stage-point: #FF6648; --stage-text: #C93F22; }
+[data-stage="stain"] { --stage-bg: #EAF3FA; --stage-point: #2F6C9F; }
+[data-stage="worn"]  { --stage-bg: #F3EFFB; --stage-point: #7453B5; }
+[data-stage="dirty"] { --stage-bg: #EBF3F4; --stage-point: #053A41; }
+
+.de-title {
+    font-family: 'Gowun Batang', 'Pretendard', serif;
+    font-size: clamp(25px, 4.4vw, 36px);
+    line-height: 1.35;
+    word-break: keep-all;
+}
+.de-hero-line { max-width: 560px; font-size: clamp(14.5px, 2vw, 16.5px); font-weight: 600; }
+
+/* 필터 탭 */
+#de-filter .ke-stage-link { color: var(--stage-text, var(--stage-point)); font-family: inherit; cursor: pointer; }
+#de-filter .ke-stage-link:hover,
+#de-filter .ke-stage-link[aria-pressed="true"] {
+    background: var(--stage-text, var(--stage-point));
+    border-color: transparent;
+    color: #FFFFFF;
+}
+.ke-stage[hidden] { display: none; }
+
+/* 카드: 상태 표현 → 연결 동사 → 한국어 문장 → 영어 문장 */
+.ke-card-top .ke-verb { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
+.de-words { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; word-break: keep-all; }
+.de-words .ke-meaning { color: var(--stage-text, var(--stage-point)); }
+.de-base { color: #59635d; font-size: 13px; font-weight: 600; }
+.de-base b { color: #053A41; font-weight: 800; }
+.de-ko { margin: 6px 0 0; color: #202b27; font-size: 15.5px; font-weight: 700; line-height: 1.5; word-break: keep-all; }
+.ke-card .ke-example { margin: 0; color: #053A41; }
+.ke-card .ke-more { margin-top: auto; background: var(--stage-text, var(--stage-point)); }
+.ke-card .ke-example + .ke-more { transform: translateY(2px); }
+
+.de-quiz-btn {
+    min-height: 44px;
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 999px;
+    background: #053A41;
+    color: #FFFFFF;
+    font: 800 14.5px/1.2 'Pretendard', sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.de-quiz-btn:hover { background: #C93F22; }
+.ke-stage-head .ke-stage-title { min-width: 0; word-break: keep-all; }
+.de-group-quiz {
+    flex: 0 0 auto;
+    margin-left: auto;
+    min-height: 36px;
+    padding: 8px 14px;
+    background: var(--stage-text, var(--stage-point));
+    font-size: 13px;
+}
+.ke-stage-link:focus-visible, .de-quiz-btn:focus-visible, .ke-speak:focus-visible, .ke-card a:focus-visible {
+    outline: 3px solid #FF6648;
+    outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+    .ke-stage-title span { display: block; margin-left: 0; }
+}
+
+/* 퀴즈 시작 화면이 닫기(✕) 버튼을 덮어 누를 수 없던 것을 이 페이지에서는 위로 올린다. */
+#speaking-quiz-root .sq-topbar { position: relative; z-index: 2; }
+
+/* ---------- 다크모드: 배경·글자만 어둡게. 아이콘 배지는 밝게 둬서 딥그린 외곽선이 그대로 보인다 ---------- */
+@media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; }
+    body { background: #0E1B1D; color: #E9EFEC; }
+    .vdp-back, .site-subnav a { color: #B4C1BC; }
+    .vdp-back:hover { color: #FFFFFF; }
+    .site-subnav a[aria-current="page"] { background: rgba(255, 255, 255, .12); color: #FFFFFF; }
+    .ke-hero {
+        background:
+            radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .05) 1px, transparent 1.4px) 0 0 / 16px 16px,
+            linear-gradient(135deg, #15292C, #1B3034);
+        border-color: rgba(255, 255, 255, .08);
+        box-shadow: none;
+    }
+    .ke-hero-art { padding: 10px; border-radius: 20px; background: #F6F0E3; justify-self: start; }
+    .ke-title, .ke-stage-title { color: #F4F1E8; }
+    .ke-hero-line { color: #D3DDD8; }
+    .ke-stage-nav { background: rgba(14, 27, 29, .94); }
+    .ke-card { background: #15282B; border-color: rgba(255, 255, 255, .1); box-shadow: none; }
+    .ke-verb, .de-ko, .de-base b { color: #F4F1E8; }
+    .ke-card .ke-example { color: #CFE3DE; }
+    .de-base, .ke-stage-title span { color: #A9B8B2; }
+    .de-hero-line + .de-quiz-btn { background: #FF6648; color: #10201F; }
+
+    /* 딥그린은 어두운 배경에 묻히므로 이 두 곳만 한 단계 밝힌다. */
+    [data-stage="all"], [data-stage="dirty"] { --stage-point: #23707A; }
+    [data-stage="crack"] { --dark-text: #5FD3C6; }
+    [data-stage="bend"]  { --dark-text: #F2B45C; }
+    [data-stage="tear"]  { --dark-text: #FF9580; }
+    [data-stage="stain"] { --dark-text: #8CC4F0; }
+    [data-stage="worn"]  { --dark-text: #BFA6F2; }
+    [data-stage="dirty"] { --dark-text: #9CCFD4; }
+    .de-words .ke-meaning { color: var(--dark-text); }
+}

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#FAF8F3" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0E1B1D" media="(prefers-color-scheme: dark)">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <title>상태·손상 영어 | DAYNIZE</title>
+    <meta name="description"
+        content="금 간 컵, 찌그러진 캔, 올 풀린 스웨터! 망가짐·훼손·오염 상태를 나타내는 영어 표현 36개를 그림과 예문, 발음으로 익혀 보세요.">
+    <meta name="robots" content="index, follow">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap">
+    <!-- 카드·배너·탭 디자인은 주방영어 스타일을 그대로 쓰고, 다른 부분만 damage-english.css에 둔다. -->
+    <link rel="stylesheet" href="kitchen-english.css?v=18">
+    <link rel="stylesheet" href="site-subnav.css?v=29">
+    <link rel="stylesheet" href="speaking-quiz.css?v=29">
+    <link rel="stylesheet" href="damage-english.css?v=29">
+</head>
+
+<body>
+    <header class="vdp-header">
+        <a class="vdp-back" href="/">← 메인으로</a>
+        <a class="vdp-logo" href="/" aria-label="DAYNIZE 홈">
+            <img src="DAYNIZE LOGO ONLY.png" alt="DAYNIZE">
+        </a>
+    </header>
+    <nav class="site-subnav" aria-label="학습 메뉴">
+        <a href="/verb-dictionary.html">동사활용사전</a>
+        <a href="/nuance-expansion.html">뉘앙스 확장</a>
+        <a href="/kitchen-english.html">주방영어</a>
+        <a href="/damage-english.html" aria-current="page">상태·손상 영어</a>
+    </nav>
+
+    <main class="ke-main">
+        <section class="ke-hero" aria-labelledby="ke-title">
+            <div class="ke-hero-copy">
+                <p class="ke-kicker">INTERMEDIATE · 상태·손상 영어</p>
+                <h1 class="ke-title de-title" id="ke-title">망가짐·훼손·오염,<br>한마디로 정확히 말하기</h1>
+                <p class="ke-hero-line de-hero-line">한국어로는 전부 '망가졌다'로 퉁치지만, 원어민은 깨지고 찌그러지고 올이 풀린 상태를 동사에서 온 상태 표현으로 구분해 말합니다.</p>
+                <button type="button" class="de-quiz-btn" data-quiz="all">⚡ 36개 전부 5초 말하기</button>
+            </div>
+            <div class="ke-hero-art" id="ke-hero-art" aria-hidden="true"></div>
+        </section>
+
+        <div class="ke-stage-nav" id="de-filter" role="group" aria-label="상태 종류로 골라 보기"></div>
+        <div id="de-groups"></div>
+    </main>
+
+    <div id="speaking-quiz-root" hidden></div>
+    <script type="module" src="damage-english.js?v=29"></script>
+</body>
+
+</html>

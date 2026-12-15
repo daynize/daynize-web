@@ -1,6 +1,6 @@
 // '동사활용사전' 5초 순발력 스피킹 퀴즈. 기존 검색/19패턴 보기 화면은 건드리지 않고,
 // verb-dictionary-page.js가 이 모듈을 불러와 전용 오버레이로만 띄운다.
-import { PATTERNS, buildFirstPersonSentence } from './verb-dictionary-data.mjs?v=28';
+import { PATTERNS, buildFirstPersonSentence } from './verb-dictionary-data.mjs?v=29';
 
 const ROUND_SECONDS = 5; // 앞면: 돌출형 카운트다운(5->1)이 흐르는 구간
 const REVIEW_SECONDS = 3; // 뒷면: 정답/설명을 보여주는 차분한 리뷰 구간(일시정지 가능)
@@ -745,8 +745,8 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
                 </div>
                 <div class="sq-card-face sq-card-back">
                     <p class="sq-card-en">${escapeHtml(card.enBack)}</p>
-                    <p class="sq-card-liaison"><strong>연음</strong> ${escapeHtml(card.liaison)}</p>
-                    <p class="sq-card-nuance"><strong>속마음</strong> ${escapeHtml(card.nuance)}</p>
+                    <p class="sq-card-liaison"><strong>${card.liaisonLabel || '연음'}</strong> ${escapeHtml(card.liaison)}</p>
+                    <p class="sq-card-nuance"><strong>${card.nuanceLabel || '속마음'}</strong> ${escapeHtml(card.nuance)}</p>
                     <p class="sq-card-heard" id="sq-card-heard"></p>
                 </div>
             </div>
@@ -1012,7 +1012,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
             <p class="sq-result-summary">한 번에 성공 ${firstTryCount} / ${state.total}장 · 평균 ${(avgMs / 1000).toFixed(1)}초 · 최고 콤보 ${state.comboMax} · SCORE ${state.score}</p>
             <div class="sq-result-actions">
                 <button type="button" class="sq-result-btn sq-result-retry" id="sq-retry-btn">다시 도전하기</button>
-                <button type="button" class="sq-result-btn sq-result-next" id="sq-next-btn">다른 동사로 넘어가기</button>
+                <button type="button" class="sq-result-btn sq-result-next" id="sq-next-btn">${escapeHtml(state.entry.nextLabel || '다른 동사로 넘어가기')}</button>
             </div>
         `;
         onComplete?.({ verb: state.entry.b, stars, score: state.score, comboMax: state.comboMax, completedAt: new Date().toISOString() });
@@ -1027,7 +1027,8 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         stopListening();
         grader = null;
         abortRound();
-        const deck = shuffle(PATTERNS).map((p) => buildCard(entry, p));
+        // entry.cards가 있으면(상태·손상 영어) 19패턴 대신 그 카드 묶음으로 같은 퀴즈를 진행한다.
+        const deck = entry.cards ? shuffle(entry.cards) : shuffle(PATTERNS).map((p) => buildCard(entry, p));
         state = { entry, deck, total: deck.length, index: 0, score: 0, combo: 0, comboMax: 0, results: [], lastHeard: '', history: [], attempts: new Map() };
         updatePrevButton();
         updateDeckBadge(deck.length); // 템플릿의 정적 초기값에 기대지 않고 시작 시점에 바로 정확한 숫자로 덮어쓴다
@@ -1046,8 +1047,9 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         updateProgressBar();
         els.result.hidden = true;
         els.startScreen.hidden = false;
-        els.startVerb.textContent = `${entry.b} — ${entry.k.split('·')[0]}`;
-        root.querySelector('#sq-start-subject').textContent = entry.subject?.[2] || 'I'; // rain·rust 등은 It
+        els.startVerb.textContent = `${entry.title || entry.b} — ${entry.k.split('·')[0]}`;
+        if (entry.startDesc) root.querySelector('.sq-start-desc').textContent = entry.startDesc;
+        else root.querySelector('#sq-start-subject').textContent = entry.subject?.[2] || 'I'; // rain·rust 등은 It
         els.startNote.hidden = !USE_SERVER_GRADING;
         els.startBtn.onclick = () => {
             // 동기 호출 순서가 핵심: 이 click 핸들러 "안에서" 바로 SpeechRecognition(안드로이드는

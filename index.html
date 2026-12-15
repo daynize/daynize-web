@@ -3020,6 +3020,14 @@
             font-size: 13px;
         }
 
+        /* 메뉴가 8개라 901~1180px에서는 글자와 간격을 살짝 줄여 한 줄을 지킨다. */
+        @media (min-width: 901px) and (max-width: 1180px) {
+            .nav-row { gap: 16px; }
+            .main-nav { gap: clamp(9px, 1.4vw, 18px); }
+            .main-nav a,
+            .main-nav .nav-account { font-size: clamp(14px, 1.45vw, 16px); }
+        }
+
         @media (max-width: 900px) {
             .wrap {
                 width: min(100% - 44px, 720px);
@@ -3297,8 +3305,8 @@
     <link rel="stylesheet" href="notes.css">
     <link rel="stylesheet" href="pop-article.css">
     <link rel="stylesheet" href="verb-dictionary.css">
-    <link rel="stylesheet" href="speaking-quiz.css?v=28">
-    <link rel="stylesheet" href="home-verb-quiz.css?v=28">
+    <link rel="stylesheet" href="speaking-quiz.css?v=29">
+    <link rel="stylesheet" href="home-verb-quiz.css?v=29">
 </head>
 
 <body>
@@ -3317,6 +3325,8 @@
                 <a href="#conversation">오늘의 회화</a>
                 <a href="#voice">음성 스튜디오</a>
                 <a href="/verb-dictionary.html">동사활용사전</a>
+                <a href="/kitchen-english.html">주방영어</a>
+                <a href="/damage-english.html">상태·손상 영어</a>
                 <button class="nav-account" type="button" data-account-action>로그인</button>
             </nav>
         </div>
@@ -3676,6 +3686,15 @@
                                 <strong>주방영어</strong>
                                 <span>썰고, 볶고, 끓이는 매일의 손끝 동작! 원어민이 주방에서 쓰는 39가지 핵심 동사</span>
                                 <span class="vd-open-cue">클릭하여 주방 동사 보기 →</span>
+                            </span>
+                        </a>
+                        <a class="category-card vd-active-card" href="/damage-english.html">
+                            <img src="IMAGE/damage-english-card.svg" alt="" loading="lazy">
+                            <span class="category-copy">
+                                <span class="category-count">상태 표현 36개 · 6가지 상황</span>
+                                <strong>상태·손상 영어</strong>
+                                <span>금이 가고, 찌그러지고, 올이 풀린 상태! 전부 '망가졌다'로 퉁치던 말을 정확히</span>
+                                <span class="vd-open-cue">클릭하여 상태 표현 보기 →</span>
                             </span>
                         </a>
                         <button type="button" class="category-card vd-soon-card" data-intermediate-id="soon-04">
@@ -4242,7 +4261,7 @@
     <script type="module" src="verb-dictionary.js"></script>
     <div id="speaking-quiz-root" hidden></div>
     <div class="hvq-toast" id="hvq-toast" role="status" aria-live="polite" hidden></div>
-    <script type="module" src="home-verb-quiz.js?v=28"></script>
+    <script type="module" src="home-verb-quiz.js?v=29"></script>
     <script type="module">
         import { trackRecentLesson as saveLessonContext, saveRecentLesson } from './gemini-live-test/lesson-context.mjs';
         import { checkIsPaidUser, rememberMembershipEmail, forgetMembershipEmail } from './membership-status.js';
