@@ -1,9 +1,9 @@
 import {
     ALL_ENTRIES, PATTERNS, PATTERN_GROUPS,
-    isFree, buildSentence, buildExternalEntry, EXTRA_KO_MEANINGS,
-} from './verb-dictionary-data.mjs?v=18';
+    isFree, buildSentence, buildExternalEntry, readDictionaryMeanings,
+} from './verb-dictionary-data.mjs?v=28';
 import { getAccessState, requireActionAccess } from './auth-paywall-guard.js';
-import { createSpeakingQuiz, getGuestStars, saveGuestStars, checkQuizAccess } from './speaking-quiz.mjs?v=27';
+import { createSpeakingQuiz, getGuestStars, saveGuestStars, checkQuizAccess } from './speaking-quiz.mjs?v=28';
 
 const DICTIONARY_API_BASE = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
 const LOOKUP_TIMEOUT_MS = 5000; // 외부 사전이 응답하지 않아도 '불러오는 중'에 멈춰 있지 않게
@@ -219,6 +219,10 @@ export function normalizeKoreanVerb(raw) {
         .replace(/하려고$/u, '하다')
         .replace(/(?:해\s*보기|하는\s*것|하기)$/u, '하다') // 사과하기 → 사과하다
         .replace(/기$/u, '다');                          // 걷기 → 걷다
+    // 명사로 옮긴 결과("물에", "먼지로", "개에게")나 존댓말("추가합니다")에 '하다'를 붙이면 비문이 된다.
+    if (/(?:에|에서|에게|[^위]로|[을를])$/u.test(text)) return null;
+    text = text.replace(/합니다$/u, '하다');
+    if (/니다$/u.test(text) && (text.codePointAt(text.length - 3) - 0xAC00) % 28 === 17) return null; // 옵니다, 먹습니다
     if (/^[가-힣]+$/.test(text) && !text.endsWith('다')) text = `${text}하다`; // 축하 → 축하하다
     // 최종 결과는 공백 없는(또는 "계속 유지하다"처럼 짧은) 한글 기본형이어야 한다.
     if (!/^[가-힣]+(?: [가-힣]+)?다$/.test(text) || /위해|위한|위하여/.test(text)) return null;
@@ -237,12 +241,25 @@ async function fetchKoreanVerbMeaning(word) {
     }
 }
 
-async function fetchDictionaryEntry(word) {
+/** 동사가 아닌 단어의 뜻. 'to apple'로 번역하면 "apple하다"가 되므로 단어 그대로 옮긴다. */
+async function fetchKoreanWordMeaning(word) {
+    try {
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|ko`;
+        const response = await fetch(url, { signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) });
+        if (!response.ok) return '';
+        const text = String((await response.json())?.responseData?.translatedText || '').trim().replace(/[.!]$/, '');
+        return /^[가-힣]+(?: [가-힣]+)*$/.test(text) ? text : '';
+    } catch {
+        return '';
+    }
+}
+
+async function fetchDictionaryEntries(word) {
     try {
         const response = await fetch(`${DICTIONARY_API_BASE}${encodeURIComponent(word)}`, { signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) });
         if (!response.ok) return null;
         const data = await response.json();
-        return data[0] || null;
+        return Array.isArray(data) && data.length ? data : null;
     } catch {
         return null;
     }
@@ -275,6 +292,7 @@ function renderStep2Ready({ word, phoneticText, audioUrl, koreanMeaning, english
     phoneticEl.hidden = !phoneticText;
     currentAudioUrl = audioUrl || '';
     koreanMeaningEl.textContent = koreanMeaning.split('·')[0];
+    koreanMeaningEl.hidden = !koreanMeaning;
     englishDefEl.textContent = englishDef || '';
     englishDefEl.hidden = !englishDef;
     currentIsVerb = isVerb;
@@ -285,9 +303,11 @@ function renderStep2Ready({ word, phoneticText, audioUrl, koreanMeaning, english
     else { quizStarsEl.hidden = true; quizStarsEl.textContent = ''; }
 }
 
+let latestSearchId = 0;
 async function handleSearchSubmit(rawQuery) {
     const query = (rawQuery || '').trim();
     if (!query) return;
+    const searchId = ++latestSearchId;
     const localMatch = findExactLocalEntry(query);
     if (!localMatch && !/[a-zA-Z]/.test(query)) {
         renderStep2Message('영어 단어를 입력해 주세요. (예: contemplate, 도착 대신 arrive)');
@@ -295,24 +315,26 @@ async function handleSearchSubmit(rawQuery) {
     }
     const word = (localMatch ? localMatch.b : query).toLowerCase();
     renderStep2Loading();
-    const [dictEntry, translated] = await Promise.all([
-        fetchDictionaryEntry(word),
+    const [dictEntries, translated] = await Promise.all([
+        fetchDictionaryEntries(word),
         localMatch ? Promise.resolve(null) : fetchKoreanVerbMeaning(word),
     ]);
+    if (searchId !== latestSearchId) return;
+    const dictEntry = dictEntries?.[0]; // 발음은 지금까지처럼 첫 항목 것을 쓴다
     if (!localMatch && !dictEntry) {
         renderStep2Message('사전에서 해당 단어를 찾지 못했습니다. 영어 철자를 다시 확인해 주세요.');
         currentEntry = null;
         return;
     }
     const koreanMeaning = localMatch ? localMatch.k : translated;
-    currentEntry = localMatch || buildExternalEntry(word, koreanMeaning);
-    const verbMeaning = (dictEntry?.meanings || []).find((m) => m.partOfSpeech === 'verb');
-    // 뜻을 직접 다듬어 둔 동사(주방영어 sauté·bread 등)는 외부 사전이 명사로만 보거나 못 찾아도 동사로 다룬다.
-    const isVerb = localMatch || EXTRA_KO_MEANINGS[word.trim().toLowerCase()] ? true : !!verbMeaning;
+    const entry = localMatch || buildExternalEntry(word, koreanMeaning);
+    const { isVerb, englishDef } = readDictionaryMeanings(word, dictEntries);
     const phoneticText = dictEntry?.phonetic || dictEntry?.phonetics?.find((p) => p.text)?.text || '';
     const audioUrl = dictEntry?.phonetics?.find((p) => p.audio)?.audio || '';
-    const englishDef = (verbMeaning || dictEntry?.meanings?.[0])?.definitions?.find((d) => d.definition)?.definition || '';
-    renderStep2Ready({ word, phoneticText, audioUrl, koreanMeaning: currentEntry.k, englishDef, isVerb });
+    const shownMeaning = isVerb ? entry.k : await fetchKoreanWordMeaning(word);
+    if (searchId !== latestSearchId) return; // 기다리는 동안 다른 단어를 검색했다
+    currentEntry = entry;
+    renderStep2Ready({ word, phoneticText, audioUrl, koreanMeaning: shownMeaning, englishDef, isVerb });
 }
 
 wordSpeakBtn.addEventListener('click', () => {

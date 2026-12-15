@@ -385,3 +385,9 @@ body:has(.sq-open) .vdp-to-top,
     box-shadow: 0 10px 24px rgba(0, 0, 0, .2);
 }
 .vdp-toast[hidden] { display: none; }
+
+/* display를 직접 지정한 버튼은 hidden 속성만으로 숨겨지지 않는다 — 동사가 아닌 단어에서 눌러도
+   반응 없는 퀴즈 버튼이 남지 않게 명시적으로 숨긴다. */
+.vdp-cta-btn[hidden],
+.vdp-quiz-cta[hidden],
+.vdp-korean-meaning[hidden] { display: none; }

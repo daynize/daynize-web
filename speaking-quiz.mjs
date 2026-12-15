@@ -1,6 +1,6 @@
 // '동사활용사전' 5초 순발력 스피킹 퀴즈. 기존 검색/19패턴 보기 화면은 건드리지 않고,
 // verb-dictionary-page.js가 이 모듈을 불러와 전용 오버레이로만 띄운다.
-import { PATTERNS, buildFirstPersonSentence } from './verb-dictionary-data.mjs?v=18';
+import { PATTERNS, buildFirstPersonSentence } from './verb-dictionary-data.mjs?v=28';
 
 const ROUND_SECONDS = 5; // 앞면: 돌출형 카운트다운(5->1)이 흐르는 구간
 const REVIEW_SECONDS = 3; // 뒷면: 정답/설명을 보여주는 차분한 리뷰 구간(일시정지 가능)
@@ -478,7 +478,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
             </div>
             <div class="sq-start-screen" id="sq-start-screen">
                 <p class="sq-start-verb" id="sq-start-verb"></p>
-                <p class="sq-start-desc">동사 하나, ${PATTERNS.length}가지 패턴. 5초 안에 "I"로 바로 말해보세요.</p>
+                <p class="sq-start-desc">동사 하나, ${PATTERNS.length}가지 패턴. 5초 안에 "<span id="sq-start-subject">I</span>"로 바로 말해보세요.</p>
                 <p class="sq-start-note" id="sq-start-note" hidden>채점을 위해 말한 음성이 데이나이즈 서버(Google Gemini 음성 인식)로 전송돼요.</p>
                 <button type="button" class="sq-start-btn" id="sq-start-btn">⚡ 시작하기</button>
             </div>
@@ -1047,6 +1047,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         els.result.hidden = true;
         els.startScreen.hidden = false;
         els.startVerb.textContent = `${entry.b} — ${entry.k.split('·')[0]}`;
+        root.querySelector('#sq-start-subject').textContent = entry.subject?.[2] || 'I'; // rain·rust 등은 It
         els.startNote.hidden = !USE_SERVER_GRADING;
         els.startBtn.onclick = () => {
             // 동기 호출 순서가 핵심: 이 click 핸들러 "안에서" 바로 SpeechRecognition(안드로이드는

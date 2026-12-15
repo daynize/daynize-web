@@ -559,6 +559,7 @@ export function isFree(base) {
 }
 
 export function buildSentence(entry, pattern, subjectKo = '그는', subjectEn = 'He') {
+    if (entry.subject) [subjectKo, , subjectEn] = entry.subject;
     // 한국어 문장은 영어 예문(c)과 짝을 이루는 ck("작은 사업을 운영하다")로 만든다. 표제어 뜻 k의
     // 첫 항목("달리다")을 쓰면 "He is running a small business"가 "그는 달리고 있어"가 돼 버린다.
     // ck가 없는 외부 사전 동사는 예문(c)도 비어 있으므로 k만으로 만들어도 서로 어긋나지 않는다.
@@ -578,10 +579,11 @@ export function buildSentence(entry, pattern, subjectKo = '그는', subjectEn = 
         const prev = enParts[enParts.length - 1];
         enParts[enParts.length - 1] = { ...prev, v: prev.v.trimEnd() + tail.v.trim() };
     }
-    const resolvedSubjectKo = pattern.koSubject ? pattern.koSubject(subjectKo) : subjectKo;
+    const gaSubject = entry.subject ? entry.subject[1] : toGaSubject(subjectKo);
+    const resolvedSubjectKo = pattern.koSubject ? gaSubject : subjectKo;
     const koQualifier = pattern.koQualifier || '';
     return {
-        koPrefix: `${koQualifier}${resolvedSubjectKo} `,
+        koPrefix: `${koQualifier}${resolvedSubjectKo ? `${resolvedSubjectKo} ` : ''}`,
         koEnding,
         enParts,
         liaison: typeof pattern.liaison === 'function' ? pattern.liaison(entry.f) : pattern.liaison,
@@ -603,6 +605,7 @@ const FIRST_PERSON_ENGINE_OVERRIDES = {
 };
 
 export function buildFirstPersonSentence(entry, pattern) {
+    if (entry.subject) return buildSentence(entry, pattern); // 비·눈 등은 'I'로 말할 수 없다
     const base = buildSentence(entry, pattern, '나는', 'I');
     const enParts = base.enParts.map((part) => {
         if (part.t === 'engine' && FIRST_PERSON_ENGINE_OVERRIDES[part.v]) {
@@ -686,6 +689,8 @@ const IRREGULAR_FALLBACK_VERBS = {
     spring: ['springs', 'sprang', 'sprung', 'springing'],
     stick: ['sticks', 'stuck', 'stuck', 'sticking'],
     sting: ['stings', 'stung', 'stung', 'stinging'],
+    program: ['programs', 'programmed', 'programmed', 'programming'],
+    quiz: ['quizzes', 'quizzed', 'quizzed', 'quizzing'],
     stink: ['stinks', 'stank', 'stunk', 'stinking'],
     strike: ['strikes', 'struck', 'struck', 'striking'],
     string: ['strings', 'strung', 'strung', 'stringing'],
@@ -779,6 +784,88 @@ export const EXTRA_KO_MEANINGS = {
     roast: '오븐에 굽다', grill: '그릴에 굽다', broil: '윗불로 굽다', pinch: '꼬집다·한 꼬집 넣다',
     sprinkle: '뿌리다', season: '양념하다·간을 하다', marinate: '양념에 재우다', drain: '물기를 빼다',
     taste: '맛을 보다', dip: '찍다·담그다',
+    // 명사로 더 익숙하지만 동사로도 흔히 쓰는 단어. 번역기는 'to water'를 '물에'처럼 명사로 옮기고,
+    // 외부 사전은 phone·sign 등에 동사 예문을 주지 않아 희귀 용법과 구별되지 않으므로 직접 정해 둔다.
+    water: '물을 주다',
+    rain: '비가 오다',
+    snow: '눈이 오다',
+    thunder: '천둥이 치다',
+    rust: '녹슬다',
+    email: '이메일을 보내다',
+    text: '문자를 보내다',
+    phone: '전화하다',
+    mail: '우편으로 보내다',
+    book: '예약하다',
+    dust: '먼지를 털다',
+    hammer: '망치로 박다',
+    google: '구글로 검색하다',
+    photograph: '사진을 찍다',
+    film: '촬영하다',
+    camp: '캠핑하다',
+    park: '주차하다',
+    fish: '낚시하다',
+    brush: '솔질하다·빗다',
+    comb: '빗다',
+    iron: '다림질하다',
+    vacuum: '진공청소기로 청소하다',
+    mop: '대걸레로 닦다',
+    ship: '배송하다',
+    sail: '항해하다',
+    surf: '서핑하다',
+    plant: '심다',
+    label: '라벨을 붙이다',
+    stamp: '도장을 찍다',
+    sign: '서명하다',
+    name: '이름을 짓다',
+    list: '목록으로 적다',
+    rate: '평가하다',
+    score: '득점하다',
+    shop: '쇼핑하다',
+    bill: '청구하다',
+    cash: '현금으로 바꾸다',
+    charge: '충전하다·청구하다',
+    hack: '해킹하다',
+    code: '코딩하다',
+    program: '프로그래밍하다',
+    blog: '블로그에 글을 쓰다',
+    tweet: '트윗하다',
+    zip: '지퍼를 잠그다',
+    lock: '잠그다',
+    screw: '나사로 고정하다',
+    harvest: '수확하다',
+    smoke: '담배를 피우다',
+    toast: '굽다·건배하다',
+    microwave: '전자레인지에 데우다',
+    bike: '자전거를 타다',
+    race: '경주하다',
+    exercise: '운동하다',
+    coach: '지도하다',
+    train: '훈련하다',
+    guide: '안내하다',
+    pilot: '조종하다',
+    nurse: '간호하다',
+    judge: '판단하다·심사하다',
+    experience: '경험하다',
+    influence: '영향을 주다',
+    benefit: '혜택을 보다',
+    risk: '위험을 무릅쓰다',
+    question: '의문을 품다',
+    answer: '대답하다',
+    whistle: '휘파람을 불다',
+    hum: '흥얼거리다',
+    smile: '미소 짓다',
+    frown: '얼굴을 찌푸리다',
+    cough: '기침하다',
+    sneeze: '재채기하다',
+    yawn: '하품하다',
+    sweat: '땀을 흘리다',
+    dream: '꿈꾸다',
+    nap: '낮잠 자다',
+    scratch: '긁다',
+    tape: '테이프로 붙이다',
+    glue: '풀로 붙이다',
+    picture: '떠올리다·상상하다',
+    mirror: '그대로 따라 하다',
 };
 
 // 자주 검색되는 외부 동사에도 내장 동사처럼 영어 완성어(c)와 그와 호응하는 한국어 구절(ck)을 붙인다.
@@ -811,7 +898,109 @@ export const EXTRA_EXAMPLES = {
     marinate: ['the beef', '소고기를 양념에 재우다'], drain: ['the noodles', '면의 물기를 빼다'],
     taste: ['the sauce', '소스 맛을 보다'], dip: ['the fries in ketchup', '감자튀김을 케첩에 찍다'], hire: ['a new assistant', '새 비서를 고용하다'],
     invite: ['a few friends', '친구 몇 명을 초대하다'], postpone: ['the trip', '여행을 미루다'],
+    water: ['the plants', '화분에 물을 주다'],
+    rain: ['all day', '하루 종일 비가 오다'],
+    snow: ['all night', '밤새 눈이 오다'],
+    thunder: ['all night', '밤새 천둥이 치다'],
+    email: ['the client', '고객에게 이메일을 보내다'],
+    text: ['a friend', '친구에게 문자를 보내다'],
+    phone: ['the office', '사무실에 전화하다'],
+    mail: ['the package', '소포를 우편으로 보내다'],
+    book: ['a table', '자리를 예약하다'],
+    dust: ['the shelves', '선반의 먼지를 털다'],
+    hammer: ['the nail', '못을 망치로 박다'],
+    google: ['the address', '주소를 구글로 검색하다'],
+    photograph: ['the building', '건물 사진을 찍다'],
+    film: ['the scene', '그 장면을 촬영하다'],
+    camp: ['by the lake', '호숫가에서 캠핑하다'],
+    park: ['the car', '차를 주차하다'],
+    fish: ['in the river', '강에서 낚시하다'],
+    brush: ['the dog', '강아지 털을 솔질하다'],
+    comb: ['his hair', '머리를 빗다'],
+    iron: ['the shirt', '셔츠를 다림질하다'],
+    vacuum: ['the living room', '거실을 진공청소기로 청소하다'],
+    mop: ['the floor', '바닥을 대걸레로 닦다'],
+    ship: ['the order', '주문품을 배송하다'],
+    sail: ['to the island', '섬으로 항해하다'],
+    surf: ['at the beach', '해변에서 서핑하다'],
+    plant: ['a tree', '나무를 심다'],
+    label: ['the boxes', '상자에 라벨을 붙이다'],
+    stamp: ['the document', '서류에 도장을 찍다'],
+    sign: ['the contract', '계약서에 서명하다'],
+    name: ['the puppy', '강아지 이름을 짓다'],
+    list: ['the items', '항목을 목록으로 적다'],
+    rate: ['the movie', '영화를 평가하다'],
+    score: ['a goal', '골을 넣다'],
+    shop: ['for shoes', '신발을 사러 다니다'],
+    bill: ['the customer', '고객에게 청구하다'],
+    cash: ['the check', '수표를 현금으로 바꾸다'],
+    charge: ['the phone', '휴대폰을 충전하다'],
+    hack: ['the system', '시스템을 해킹하다'],
+    code: ['the app', '앱을 코딩하다'],
+    program: ['the robot', '로봇을 프로그래밍하다'],
+    blog: ['about food', '음식에 대해 블로그에 글을 쓰다'],
+    tweet: ['the news', '그 소식을 트윗하다'],
+    zip: ['the jacket', '재킷 지퍼를 잠그다'],
+    lock: ['the door', '문을 잠그다'],
+    screw: ['the shelf to the wall', '선반을 벽에 나사로 고정하다'],
+    harvest: ['the rice', '벼를 수확하다'],
+    smoke: ['outside', '밖에서 담배를 피우다'],
+    toast: ['the bread', '빵을 굽다'],
+    microwave: ['the soup', '국을 전자레인지에 데우다'],
+    bike: ['to work', '자전거를 타고 출근하다'],
+    race: ['in the final', '결승에서 경주하다'],
+    exercise: ['every morning', '매일 아침 운동하다'],
+    coach: ['the team', '팀을 지도하다'],
+    train: ['for the marathon', '마라톤을 대비해 훈련하다'],
+    guide: ['the visitors', '방문객을 안내하다'],
+    pilot: ['the plane', '비행기를 조종하다'],
+    nurse: ['the patient', '환자를 간호하다'],
+    judge: ['the contest', '대회를 심사하다'],
+    experience: ['the same problem', '같은 문제를 경험하다'],
+    influence: ['the decision', '결정에 영향을 주다'],
+    benefit: ['from the change', '그 변화로 혜택을 보다'],
+    risk: ['everything', '모든 것을 걸다'],
+    question: ['the decision', '그 결정에 의문을 품다'],
+    answer: ['the question', '질문에 대답하다'],
+    whistle: ['a tune', '휘파람으로 노래를 불다'],
+    hum: ['a song', '노래를 흥얼거리다'],
+    smile: ['at the baby', '아기에게 미소 짓다'],
+    frown: ['at the news', '그 소식에 얼굴을 찌푸리다'],
+    cough: ['all night', '밤새 기침하다'],
+    sneeze: ['loudly', '크게 재채기하다'],
+    yawn: ['in the meeting', '회의 중에 하품하다'],
+    sweat: ['a lot', '땀을 많이 흘리다'],
+    dream: ['about the future', '미래를 꿈꾸다'],
+    nap: ['on the sofa', '소파에서 낮잠 자다'],
+    scratch: ['the car', '차를 긁다'],
+    tape: ['the box', '상자를 테이프로 붙이다'],
+    glue: ['the pieces together', '조각들을 풀로 붙이다'],
+    picture: ['the scene', '그 장면을 떠올리다'],
+    mirror: ['his movements', '움직임을 그대로 따라 하다'],
 };
+
+// 사람이 주어가 될 수 없는 동사의 주어([한국어, 한국어 주격, 영어]). "He is raining / 그는 비가 오고 있어"를 막는다.
+const NON_PERSON_SUBJECTS = {
+    rain: ['', '', 'It'], snow: ['', '', 'It'], thunder: ['', '', 'It'],
+    rust: ['그것은', '그것이', 'It'],
+};
+
+/** 외부 사전 응답(항목 배열)에서 동사 여부와 대표 영영 뜻을 고른다.
+ *  - rust·water처럼 어원이 다르면 동사 뜻이 두 번째 항목(data[1])에 따로 오므로 모든 항목을 훑는다.
+ *  - 이 사전은 apple("사과처럼 되다")·desk 같은 순수 명사에도 희귀한 동사 뜻을 달아 둔다. 명사가 먼저
+ *    나오는 단어는 동사 뜻에 실제 예문이 하나라도 있을 때만 동사로 인정한다. */
+export function readDictionaryMeanings(word, entries) {
+    const meanings = (Array.isArray(entries) ? entries : []).flatMap((entry) => entry?.meanings || []);
+    const verbDefinitions = meanings.filter((m) => m.partOfSpeech === 'verb').flatMap((m) => m.definitions || []);
+    const lower = word.trim().toLowerCase();
+    const isVerb = Object.hasOwn(EXTRA_KO_MEANINGS, lower)
+        || ALL_ENTRIES.some((entry) => entry.b === lower)
+        || meanings[0]?.partOfSpeech === 'verb'
+        || verbDefinitions.some((d) => d.example);
+    const firstText = (definitions) => definitions.find((d) => d.definition)?.definition || '';
+    const anyDefinition = firstText(meanings.flatMap((m) => m.definitions || []));
+    return { isVerb, englishDef: (isVerb && firstText(verbDefinitions)) || anyDefinition };
+}
 
 /** 외부 사전에서 가져온 동사를 16종 변형 엔진에 바로 연결하기 위한 합성 entry.
  *  한국어 뜻을 번역할 방법이 없으므로 '그것을 [영어원형]하다' 틀을 쓴다 — 마지막 음절이
@@ -828,5 +1017,6 @@ export function buildExternalEntry(base, koreanMeaning) {
     // 목적어('그것을'/'it')를 억지로 붙이지 않는다 — 모든 동사가 자동사/타동사인지
     // 알 수 없으므로, 어떤 동사에도 안전한 '주어+동사'만으로 16가지 패턴을 조립한다.
     const [c, ck] = known ? [known.c, known.ck] : (EXTRA_EXAMPLES[lower] || ['', undefined]);
-    return { b: lower, f: conjugateEnglishVerb(lower), k, c, ...(ck ? { ck } : {}) };
+    const subject = NON_PERSON_SUBJECTS[lower];
+    return { b: lower, f: conjugateEnglishVerb(lower), k, c, ...(ck ? { ck } : {}), ...(subject ? { subject } : {}) };
 }
