@@ -795,12 +795,17 @@
             text-align: center;
         }
 
-        /* 커피 머그 사진(IMAGE/hero-mug-coffee.jpg, 추후 재사용 가능하도록 파일은 그대로 보관)을
-           대체한 4인 가족 누끼 일러스트 — 배경이 투명이라 별도 흰 배경판/블렌드 처리가 필요 없다. */
+        /* '동사' 블록을 안은 5인 가족 전신 누끼(투명 WebP). 외곽 1px 밝은 테두리는 이미지
+           단계에서 안쪽 색으로 정리해 두어, 밝은/어두운 배경 어디서도 흰 잔여물이 없다.
+           width/height 속성(1100×1110)으로 비율을 미리 잡아 로딩 중 레이아웃이 밀리지 않고,
+           object-fit: contain + max-height로 발끝까지 잘리지 않은 채 타이틀 높이와 균형을 맞춘다. */
         .hero-family-img {
             display: block;
-            width: min(100%, 560px);
+            width: min(100%, 540px);
             height: auto;
+            max-height: min(560px, 72vh);
+            object-fit: contain;
+            object-position: center bottom;
         }
 
         /* Course categories and lesson dialogs */
@@ -3017,6 +3022,11 @@
                 margin: 0 auto;
             }
 
+            .hero-family-img {
+                width: min(100%, 480px);
+                max-height: none;
+            }
+
             .conversation-layout,
             .voice-layout,
             .registration-layout {
@@ -3380,8 +3390,9 @@
                     </div>
                 </div>
                 <div class="hero-art">
-                    <img class="hero-family-img" src="IMAGE/hero-family-cutout.webp?v=2"
-                        alt="daynize 교재를 든 네 가족이 활짝 웃고 있는 모습" loading="lazy">
+                    <img class="hero-family-img" src="IMAGE/hero-family-verbs.webp?v=3"
+                        width="1100" height="1110" decoding="async" fetchpriority="high"
+                        alt="'동사' 블록을 하나씩 안고 활짝 웃는 다섯 가족의 전신 모습">
                 </div>
             </div>
         </section>
