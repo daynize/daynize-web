@@ -6,11 +6,24 @@ import { getAccessState, requireActionAccess } from './auth-paywall-guard.js';
 import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs?v=20';
 
 const DICTIONARY_API_BASE = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
-// auth-paywall-guard.js의 API_BASE와 동일한 규칙(로컬 개발 시 :8081, 운영은 api.daynize.co.kr) —
+// auth-paywall-guard.js의 API_BASE와 동일한 규칙(운영·로컬 모두 기본 api.daynize.co.kr, ?api=local이면 :8081) —
 // 그 모듈은 이 상수를 export하지 않으므로 기존 관례대로 여기서도 똑같이 계산한다.
-const SPEAKING_API_BASE = ['localhost', '127.0.0.1'].includes(location.hostname)
-    ? `http://${location.hostname}:8081`
-    : 'https://api.daynize.co.kr';
+const SPEAKING_API_BASE = (() => {
+    // 운영 도메인(www.daynize.co.kr 등)은 항상 운영 API. 로컬(localhost/127.0.0.1, Live Server :5500 등)도
+    // 기본은 운영 API라 로컬 백엔드(:8081)를 안 켜도 로그인 버튼이 연결 거부 없이 동작한다.
+    // 로컬 백엔드로 테스트하려면 주소 뒤에 ?api=local (다시 운영으로는 ?api=prod) — 브라우저에 기억된다.
+    const prodApi = 'https://api.daynize.co.kr';
+    const { hostname, port, origin, search } = window.location;
+    if (!['localhost', '127.0.0.1'].includes(hostname)) return prodApi;
+    if (port === '8081') return origin;
+    let mode = null;
+    try {
+        mode = new URLSearchParams(search).get('api');
+        if (mode === 'local' || mode === 'prod') localStorage.setItem('daynize:api', mode);
+        else mode = localStorage.getItem('daynize:api');
+    } catch { /* storage may be unavailable */ }
+    return mode === 'local' ? `http://${hostname}:8081` : prodApi;
+})();
 
 function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));

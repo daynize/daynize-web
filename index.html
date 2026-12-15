@@ -4156,7 +4156,7 @@
     <script type="module" src="verb-dictionary.js"></script>
     <div id="speaking-quiz-root" hidden></div>
     <div class="hvq-toast" id="hvq-toast" role="status" aria-live="polite" hidden></div>
-    <script type="module" src="home-verb-quiz.js?v=21"></script>
+    <script type="module" src="home-verb-quiz.js?v=22"></script>
     <script type="module">
         import { trackRecentLesson as saveLessonContext, saveRecentLesson } from './gemini-live-test/lesson-context.mjs';
         import { checkIsPaidUser, rememberMembershipEmail, forgetMembershipEmail } from './membership-status.js';
@@ -4186,10 +4186,22 @@
             const resetConfirmDialog = document.querySelector('#reset-confirm-dialog');
             const resetConfirmButton = document.querySelector('[data-confirm-reset]');
             const welcomeDialog = document.querySelector('#welcome-dialog');
-            const configuredAuthApiBase = document.querySelector('meta[name="daynize-payment-api"]')?.content || 'https://api.daynize.co.kr';
-            const authApiBase = ['localhost', '127.0.0.1'].includes(window.location.hostname) && window.location.port !== '8081'
-                ? `http://${window.location.hostname}:8081`
-                : configuredAuthApiBase;
+            const authApiBase = (() => {
+                // 운영 도메인(www.daynize.co.kr 등)은 항상 운영 API. 로컬(localhost/127.0.0.1, Live Server :5500 등)도
+                // 기본은 운영 API라 로컬 백엔드(:8081)를 안 켜도 로그인 버튼이 연결 거부 없이 동작한다.
+                // 로컬 백엔드로 테스트하려면 주소 뒤에 ?api=local (다시 운영으로는 ?api=prod) — 브라우저에 기억된다.
+                const prodApi = document.querySelector('meta[name="daynize-payment-api"]')?.content || 'https://api.daynize.co.kr';
+                const { hostname, port, origin, search } = window.location;
+                if (!['localhost', '127.0.0.1'].includes(hostname)) return prodApi;
+                if (port === '8081') return origin;
+                let mode = null;
+                try {
+                    mode = new URLSearchParams(search).get('api');
+                    if (mode === 'local' || mode === 'prod') localStorage.setItem('daynize:api', mode);
+                    else mode = localStorage.getItem('daynize:api');
+                } catch { /* storage may be unavailable */ }
+                return mode === 'local' ? `http://${hostname}:8081` : prodApi;
+            })();
             const logoImage = document.querySelector('.main-logo-img');
             const logoFallback = document.querySelector('.logo-fallback');
             const showLogoFallback = () => { logoImage.hidden = true; logoFallback.hidden = false; };
@@ -5906,10 +5918,8 @@
             const registrationSubmit = registrationForm.querySelector('.form-submit');
             const registrationMessage = document.querySelector('#form-message');
             const registrationValidationMessage = document.querySelector('#form-validation-message');
-            // Local pages (Live Server :5500 etc.) talk to the local relay on :8081; production uses the meta tag.
-            const checkoutApiBase = ['localhost', '127.0.0.1'].includes(window.location.hostname) && window.location.port !== '8081'
-                ? `http://${window.location.hostname}:8081`
-                : document.querySelector('meta[name="daynize-payment-api"]')?.content || window.location.origin;
+            // 로그인(authApiBase)과 같은 규칙 — 운영 API가 기본, 로컬에서 ?api=local이면 :8081 릴레이.
+            const checkoutApiBase = authApiBase;
             const registrationSection = document.querySelector('#register');
             const navCheckout = document.querySelector('.nav-cta[href="#register"]');
             const registerTitleEl = document.querySelector('#register-title');
