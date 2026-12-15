@@ -3,7 +3,7 @@ import {
     isFree, buildSentence, buildExternalEntry, EXTRA_KO_MEANINGS,
 } from './verb-dictionary-data.mjs?v=18';
 import { getAccessState, requireActionAccess } from './auth-paywall-guard.js';
-import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs?v=24';
+import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs?v=25';
 
 const DICTIONARY_API_BASE = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
 // auth-paywall-guard.js의 API_BASE와 동일한 규칙(운영·로컬 모두 기본 api.daynize.co.kr, ?api=local이면 :8081) —
