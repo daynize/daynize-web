@@ -49,7 +49,7 @@ test('an admin gets a validated 5-item draft back from Gemini', async context =>
     const base = await withServer(context, {
         adminDraftFetchImpl: async (url, request) => {
             requestedBody = JSON.parse(request.body);
-            assert.match(url, /\/models\/gemini-3\.8-flash:generateContent\?key=gemini-test-key$/);
+            assert.match(url, /\/models\/gemini-3\.1-flash-lite:generateContent\?key=gemini-test-key$/);
             return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(sampleDraft) }] } }] });
         }
     });

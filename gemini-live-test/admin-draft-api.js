@@ -101,7 +101,7 @@ function validateDraft(value) {
 function createAdminDraftApi(options = {}) {
     const isAdmin = options.isAdmin ?? (() => false);
     const apiKey = options.apiKey ?? process.env.GEMINI_API_KEY;
-    const rawModel = options.model ?? process.env.GEMINI_ADMIN_MODEL ?? 'gemini-3.8-flash';
+    const rawModel = options.model ?? process.env.GEMINI_ADMIN_MODEL ?? 'gemini-3.1-flash-lite';
     if (typeof rawModel !== 'string' || !/^(models\/)?[A-Za-z0-9][A-Za-z0-9._-]*$/.test(rawModel)) {
         throw new TypeError('GEMINI_ADMIN_MODEL must be a model ID with at most one models/ prefix.');
     }
