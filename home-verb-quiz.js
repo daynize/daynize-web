@@ -3,7 +3,7 @@
 // - 퀴즈 CTA: 메인 화면을 떠나지 않고 아케이드 카드 퀴즈 오버레이를 바로 띄운다.
 //   잠금 규칙은 동사활용사전 페이지와 똑같다(무료 체험 동사는 누구나, 나머지 내장 동사는 유료 회원).
 import { ALL_ENTRIES, EXTRA_KO_MEANINGS, isFree, buildExternalEntry } from './verb-dictionary-data.mjs?v=18';
-import { createSpeakingQuiz, saveGuestStars } from './speaking-quiz.mjs?v=26';
+import { createSpeakingQuiz, saveGuestStars, checkQuizAccess } from './speaking-quiz.mjs?v=27';
 import { getAccessState, requireActionAccess } from './auth-paywall-guard.js';
 
 const SPEAKING_API_BASE = (() => {
@@ -97,10 +97,10 @@ cta?.addEventListener('click', async () => {
         cta.setAttribute('aria-busy', 'true');
         let allowed = false;
         try {
-            const access = await getAccessState();
-            allowed = access.isPaid === true || await requireActionAccess();
-        } catch {
-            allowed = false;
+            const access = await checkQuizAccess(getAccessState, () => showToast('로그인 상태를 확인하고 있어요…'));
+            if (toast) toast.hidden = true; // '확인하고 있어요' 안내는 결과가 나오면 바로 치운다
+            if (access === 'unavailable') showToast('로그인 서버에 연결하지 못했어요. 잠시 후 다시 눌러 주세요.');
+            else allowed = access === 'paid' || await requireActionAccess();
         } finally {
             cta.removeAttribute('aria-busy');
         }

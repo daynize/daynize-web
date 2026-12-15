@@ -412,6 +412,26 @@ export function starsFor(firstTryCount, total, avgMs) {
     return 0;
 }
 
+/** 유료 동사 버튼을 눌렀을 때의 이용 권한 확인. 어떤 경우에도 '무반응'으로 끝나지 않게 결과를 꼭 돌려준다.
+ *  'paid' | 'unpaid' | 'guest' | 'unavailable'(로그인 서버 연결 실패·8초 초과)
+ *  로컬 미리보기(localhost)에서는 운영 API가 CORS로 막혀 로그인 확인이 불가능하므로, 확인에 실패하면 열어 준다
+ *  — 운영 도메인에는 적용되지 않는다. */
+export async function checkQuizAccess(getAccessState, onSlow) {
+    let giveUp;
+    const slow = setTimeout(() => onSlow?.(), 500);
+    try {
+        const timeout = new Promise((_, reject) => { giveUp = setTimeout(() => reject(new Error('timeout')), 8000); });
+        const access = await Promise.race([getAccessState(), timeout]);
+        if (access.isPaid === true) return 'paid';
+        return access.loggedIn === true ? 'unpaid' : 'guest';
+    } catch {
+        return ['localhost', '127.0.0.1'].includes(window.location.hostname) ? 'paid' : 'unavailable';
+    } finally {
+        clearTimeout(slow);
+        clearTimeout(giveUp);
+    }
+}
+
 export function saveGuestStars(verb, stars) {
     try {
         const all = JSON.parse(localStorage.getItem(GUEST_STARS_KEY) || '{}');

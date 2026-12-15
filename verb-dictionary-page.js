@@ -3,9 +3,10 @@ import {
     isFree, buildSentence, buildExternalEntry, EXTRA_KO_MEANINGS,
 } from './verb-dictionary-data.mjs?v=18';
 import { getAccessState, requireActionAccess } from './auth-paywall-guard.js';
-import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs?v=26';
+import { createSpeakingQuiz, getGuestStars, saveGuestStars, checkQuizAccess } from './speaking-quiz.mjs?v=27';
 
 const DICTIONARY_API_BASE = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
+const LOOKUP_TIMEOUT_MS = 5000; // 외부 사전이 응답하지 않아도 '불러오는 중'에 멈춰 있지 않게
 // auth-paywall-guard.js의 API_BASE와 동일한 규칙(운영·로컬 모두 기본 api.daynize.co.kr, ?api=local이면 :8081) —
 // 그 모듈은 이 상수를 export하지 않으므로 기존 관례대로 여기서도 똑같이 계산한다.
 const SPEAKING_API_BASE = (() => {
@@ -140,16 +141,37 @@ quizStartBtn.addEventListener('click', async () => {
  *  규칙을 그대로 재사용 - 로그인 후 return_to로 이 페이지에 돌아온다). 로그인은 됐지만
  *  결제가 안 된 경우는 기존 requireActionAccess()가 알아서 /?checkout=required#register로
  *  보내주므로 auth-paywall-guard.js는 손대지 않고 그대로 재사용한다. */
+let checkingAccess = false;
 async function requireAccessOnThisPage() {
+    if (checkingAccess) return false; // 확인 중에 또 누른 경우
+    checkingAccess = true;
     try {
-        const access = await getAccessState();
-        if (access.isPaid) return true;
-        if (!access.loggedIn) {
+        const access = await checkQuizAccess(getAccessState, () => showToast('로그인 상태를 확인하고 있어요…'));
+        document.querySelector('#vdp-toast').hidden = true; // '확인하고 있어요' 안내는 결과가 나오면 바로 치운다
+        if (access === 'paid') return true;
+        if (access === 'guest') {
             location.assign(`/?login=required&return_to=${encodeURIComponent(location.href)}`);
             return false;
         }
-    } catch { /* fall through */ }
-    return requireActionAccess();
+        // 이 페이지에는 로그인 창이 없어, 여기서 알리지 않으면 버튼이 '무반응'으로 보인다.
+        if (access === 'unavailable') {
+            showToast('로그인 서버에 연결하지 못했어요. 잠시 후 다시 눌러 주세요.');
+            return false;
+        }
+        return await requireActionAccess();
+    } finally {
+        checkingAccess = false;
+    }
+}
+
+let toastTimer = null;
+function showToast(message) {
+    const toast = document.querySelector('#vdp-toast');
+    if (!toast) return;
+    toast.textContent = message;
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
 }
 
 // ---------- TTS ----------
@@ -206,7 +228,7 @@ export function normalizeKoreanVerb(raw) {
 async function fetchKoreanVerbMeaning(word) {
     try {
         const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(`to ${word}`)}&langpair=en|ko`;
-        const response = await fetch(url);
+        const response = await fetch(url, { signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) });
         if (!response.ok) return null;
         const data = await response.json();
         return normalizeKoreanVerb(data?.responseData?.translatedText);
@@ -217,7 +239,7 @@ async function fetchKoreanVerbMeaning(word) {
 
 async function fetchDictionaryEntry(word) {
     try {
-        const response = await fetch(`${DICTIONARY_API_BASE}${encodeURIComponent(word)}`);
+        const response = await fetch(`${DICTIONARY_API_BASE}${encodeURIComponent(word)}`, { signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) });
         if (!response.ok) return null;
         const data = await response.json();
         return data[0] || null;
