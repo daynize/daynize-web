@@ -3020,12 +3020,43 @@
             font-size: 13px;
         }
 
-        /* 메뉴가 8개라 901~1180px에서는 글자와 간격을 살짝 줄여 한 줄을 지킨다. */
-        @media (min-width: 901px) and (max-width: 1180px) {
-            .nav-row { gap: 16px; }
-            .main-nav { gap: clamp(9px, 1.4vw, 18px); }
+        /* 메뉴가 10개라 1181~1439px에서는 글자와 간격을 줄여 한 줄을 지키고,
+           그보다 좁으면 모바일과 같은 펼침 메뉴(햄버거)로 바꾼다. */
+        @media (min-width: 1181px) and (max-width: 1439px) {
+            .main-nav { gap: clamp(9px, 1.1vw, 14px); }
             .main-nav a,
-            .main-nav .nav-account { font-size: clamp(14px, 1.45vw, 16px); }
+            .main-nav .nav-account { font-size: 15px; letter-spacing: -.02em; }
+        }
+
+        @media (min-width: 1440px) {
+            .main-nav { gap: 16px; }
+        }
+
+        @media (min-width: 901px) and (max-width: 1180px) {
+            .menu-toggle { display: block; }
+            .main-nav {
+                position: absolute;
+                top: 100%;
+                right: 32px;
+                display: none;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0;
+                width: 320px;
+                padding: 8px 22px 18px;
+                border: 1px solid var(--line);
+                border-top: 0;
+                background: rgba(248, 247, 242, .98);
+                box-shadow: 0 14px 28px rgba(54, 68, 60, .14);
+            }
+            .main-nav.is-open { display: flex; }
+            .main-nav a,
+            .main-nav .nav-account { padding: 12px 8px; text-align: left; }
+        }
+
+        /* 키 작은 화면에서도 펼친 메뉴의 마지막 항목(로그인)까지 닿을 수 있게 한다. */
+        @media (max-width: 1180px) {
+            .main-nav { max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); overflow-y: auto; }
         }
 
         @media (max-width: 900px) {
@@ -3305,8 +3336,8 @@
     <link rel="stylesheet" href="notes.css">
     <link rel="stylesheet" href="pop-article.css">
     <link rel="stylesheet" href="verb-dictionary.css">
-    <link rel="stylesheet" href="speaking-quiz.css?v=29">
-    <link rel="stylesheet" href="home-verb-quiz.css?v=29">
+    <link rel="stylesheet" href="speaking-quiz.css?v=30">
+    <link rel="stylesheet" href="home-verb-quiz.css?v=30">
 </head>
 
 <body>
@@ -3327,6 +3358,8 @@
                 <a href="/verb-dictionary.html">동사활용사전</a>
                 <a href="/kitchen-english.html">주방영어</a>
                 <a href="/damage-english.html">상태·손상 영어</a>
+                <a href="/repair-english.html">수리·관리 영어</a>
+                <a href="/medical-english.html">증상·병원 영어</a>
                 <button class="nav-account" type="button" data-account-action>로그인</button>
             </nav>
         </div>
@@ -3695,6 +3728,24 @@
                                 <strong>상태·손상 영어</strong>
                                 <span>금이 가고, 찌그러지고, 올이 풀린 상태! 전부 '망가졌다'로 퉁치던 말을 정확히</span>
                                 <span class="vd-open-cue">클릭하여 상태 표현 보기 →</span>
+                            </span>
+                        </a>
+                        <a class="category-card vd-active-card" href="/repair-english.html">
+                            <img src="IMAGE/repair-english-card.svg" alt="" loading="lazy">
+                            <span class="category-copy">
+                                <span class="category-count">수리 동사 24개 · 4가지 작업</span>
+                                <strong>수리·관리 영어</strong>
+                                <span>재고, 조이고, 뚫고, 칠하고! '고치다' 하나로 퉁치던 집안 수리 동작을 정확히</span>
+                                <span class="vd-open-cue">클릭하여 수리 동사 보기 →</span>
+                            </span>
+                        </a>
+                        <a class="category-card vd-active-card" href="/medical-english.html">
+                            <img src="IMAGE/medical-english-card.svg" alt="" loading="lazy">
+                            <span class="category-copy">
+                                <span class="category-count">증상·진료 표현 30개 · 5가지 상황</span>
+                                <strong>증상·병원 영어</strong>
+                                <span>열, 통증, 부상부터 처방까지! 해외 약국과 병원에서 내 몸 상태를 정확히</span>
+                                <span class="vd-open-cue">클릭하여 증상 표현 보기 →</span>
                             </span>
                         </a>
                         <button type="button" class="category-card vd-soon-card" data-intermediate-id="soon-04">
@@ -4261,7 +4312,7 @@
     <script type="module" src="verb-dictionary.js"></script>
     <div id="speaking-quiz-root" hidden></div>
     <div class="hvq-toast" id="hvq-toast" role="status" aria-live="polite" hidden></div>
-    <script type="module" src="home-verb-quiz.js?v=29"></script>
+    <script type="module" src="home-verb-quiz.js?v=30"></script>
     <script type="module">
         import { trackRecentLesson as saveLessonContext, saveRecentLesson } from './gemini-live-test/lesson-context.mjs';
         import { checkIsPaidUser, rememberMembershipEmail, forgetMembershipEmail } from './membership-status.js';

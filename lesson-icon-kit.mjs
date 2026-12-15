@@ -1,0 +1,21 @@
+// 수리·관리 영어, 증상·병원 영어 일러스트 공용 부품(상태·손상 영어 아이콘과 같은 48×48 플랫 듀오톤).
+export const INK = '#053A41';
+export const WOOD = '#E9B77F';
+export const STEEL = '#C9D3D1';
+export const CREAM = '#FFFDF7';
+export const YOLK = '#FFC94A';
+export const RED = '#F0614A';
+export const LEAF = '#5DBB7A';
+export const WATER = '#7CC4E8';
+export const SKIN = '#F7C9A5';
+export const S = `stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`;
+export const T = `stroke="${INK}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"`;
+export const line = (d, w = S) => `<path d="${d}" fill="none" ${w}/>`;
+export const stroke = (d, color, width) => line(d, `stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"`);
+export const shape = (d, fill = 'currentColor', w = S) => `<path d="${d}" fill="${fill}" ${w}/>`;
+export const rect = (x, y, w, h, r, fill = 'currentColor', s = S) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${s}/>`;
+export const circle = (x, y, r, fill = 'currentColor', s = S) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${s}/>`;
+export const dot = (x, y, r = 1.5, fill = INK) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+export const at = (x, y, rotate, body, scale = 1) => `<g transform="translate(${x} ${y}) rotate(${rotate}) scale(${scale})">${body}</g>`;
+export const drop = (x, y, fill = WATER) => `<path d="M${x} ${y}c-2 3-3 4-3 6a3 3 0 0 0 6 0c0-2-1-3-3-6z" fill="${fill}" ${T}/>`;
+export const svg = (body) => `<svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false">${body}</svg>`;

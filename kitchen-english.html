@@ -12,7 +12,7 @@
     <meta name="robots" content="index, follow">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
     <link rel="stylesheet" href="kitchen-english.css?v=18">
-    <link rel="stylesheet" href="site-subnav.css?v=29">
+    <link rel="stylesheet" href="site-subnav.css?v=30">
 </head>
 
 <body>
@@ -27,7 +27,13 @@
         <a href="/nuance-expansion.html">뉘앙스 확장</a>
         <a href="/kitchen-english.html" aria-current="page">주방영어</a>
         <a href="/damage-english.html">상태·손상 영어</a>
+        <a href="/repair-english.html">수리·관리 영어</a>
+        <a href="/medical-english.html">증상·병원 영어</a>
     </nav>
+    <script>
+        // 메뉴가 넘치는 좁은 화면에서는 지금 보고 있는 페이지 이름이 가운데 오게 한다.
+        (function (nav) { var on = nav.querySelector('[aria-current]'); nav.scrollLeft = on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2; })(document.querySelector('.site-subnav'));
+    </script>
 
     <main class="ke-main">
         <section class="ke-hero" aria-labelledby="ke-title">

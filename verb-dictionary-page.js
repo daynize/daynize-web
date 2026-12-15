@@ -1,9 +1,9 @@
 import {
     ALL_ENTRIES, PATTERNS, PATTERN_GROUPS,
     isFree, buildSentence, buildExternalEntry, readDictionaryMeanings,
-} from './verb-dictionary-data.mjs?v=29';
+} from './verb-dictionary-data.mjs?v=30';
 import { getAccessState, requireActionAccess } from './auth-paywall-guard.js';
-import { createSpeakingQuiz, getGuestStars, saveGuestStars, checkQuizAccess } from './speaking-quiz.mjs?v=29';
+import { createSpeakingQuiz, getGuestStars, saveGuestStars, checkQuizAccess } from './speaking-quiz.mjs?v=30';
 
 const DICTIONARY_API_BASE = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
 const LOOKUP_TIMEOUT_MS = 5000; // 외부 사전이 응답하지 않아도 '불러오는 중'에 멈춰 있지 않게

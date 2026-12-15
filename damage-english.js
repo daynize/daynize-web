@@ -1,6 +1,6 @@
-import { DAMAGE_GROUPS, DAMAGE_ITEMS } from './damage-english-data.mjs?v=29';
-import { DAMAGE_ICONS, DAMAGE_HERO_ART } from './damage-icons.mjs?v=29';
-import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs?v=29';
+import { DAMAGE_GROUPS, DAMAGE_ITEMS } from './damage-english-data.mjs?v=30';
+import { DAMAGE_ICONS, DAMAGE_HERO_ART } from './damage-icons.mjs?v=30';
+import { createSpeakingQuiz, getGuestStars, saveGuestStars } from './speaking-quiz.mjs?v=30';
 
 function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
