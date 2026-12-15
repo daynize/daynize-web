@@ -67,9 +67,6 @@
     .ke-stage-title span { display: block; margin-left: 0; }
 }
 
-/* 퀴즈 시작 화면이 닫기(✕) 버튼을 덮어 누를 수 없던 것을 이 페이지에서는 위로 올린다. */
-#speaking-quiz-root .sq-topbar { position: relative; z-index: 2; }
-
 /* ---------- 다크모드: 배경·글자만 어둡게. 아이콘 배지는 밝게 둬서 딥그린 외곽선이 그대로 보인다 ---------- */
 @media (prefers-color-scheme: dark) {
     :root { color-scheme: dark; }

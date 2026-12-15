@@ -925,3 +925,6 @@
 @media (max-width: 560px) {
     .sq-prev-btn, .sq-flip-retry-btn { padding: 8px 11px; font-size: 12px; }
 }
+
+/* 시작 화면(.sq-start-screen)이 전체를 덮어 '시작하기' 전에는 닫기(✕)가 눌리지 않았다 — 상단 바를 그 위로 올린다. */
+.sq-topbar { position: relative; z-index: 2; }
