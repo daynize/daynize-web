@@ -1,5 +1,5 @@
 // 수리·관리 영어, 증상·병원 영어 공용 화면 — 상태·손상 영어(damage-english)와 같은 구성·동작.
-import { createSpeakingQuiz, getGuestStars, saveGuestStars, normalizeForGrading } from './speaking-quiz.mjs?v=32';
+import { createSpeakingQuiz, getGuestStars, saveGuestStars, normalizeForGrading } from './speaking-quiz.mjs?v=33';
 
 function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));

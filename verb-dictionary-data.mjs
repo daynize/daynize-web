@@ -709,6 +709,7 @@ const IRREGULAR_FALLBACK_VERBS = {
     withdraw: ['withdraws', 'withdrew', 'withdrawn', 'withdrawing'],
     wring: ['wrings', 'wrung', 'wrung', 'wringing'],
     prefer: ['prefers', 'preferred', 'preferred', 'preferring'],
+    regret: ['regrets', 'regretted', 'regretted', 'regretting'],
 };
 
 // 단모음+단자음으로 끝나는 '1음절' 단어만 자음 중복 대상으로 본다(과잉 중복 방지).
