@@ -245,9 +245,15 @@
 
         // 뒤로가기 한 번을 가로채 퀴즈를 띄우고, 진행 시 가드 항목까지 건너뛴다.
         let leaving = false;
+        let lastHash = location.hash;
         history.pushState({ exitGuard: true }, '');
-        window.addEventListener('popstate', () => {
+        window.addEventListener('popstate', (event) => {
             if (leaving) return;
+            // popstate는 뒤로가기뿐 아니라 '#verb-quiz' 같은 페이지 안 링크를 눌러도 발생한다.
+            // 주소의 #이 바뀐 이동이거나 가드 항목으로 돌아온 것이면 나가려는 게 아니므로 그대로 둔다.
+            const hashChanged = location.hash !== lastHash;
+            lastHash = location.hash;
+            if (hashChanged || event.state?.exitGuard) return;
             if (!hasWatchedAny) { leaving = true; history.back(); return; }
             history.pushState({ exitGuard: true }, '');
             showExitQuizModal(() => { leaving = true; history.go(-2); });

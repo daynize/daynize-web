@@ -283,6 +283,14 @@
             }
         }
 
+        /* 밝은 화면에서는 흰 윤곽선·그림자가 배경으로 칠한 글자색을 덮어 글자가 하얗게 사라지므로 끈다. */
+        @media not all and (prefers-color-scheme: dark) {
+            .eyebrow-shimmer {
+                -webkit-text-stroke: 0;
+                text-shadow: none;
+            }
+        }
+
         @keyframes eyebrow-shimmer-sweep {
             0%, 15% {
                 background-position: 180% 0;
