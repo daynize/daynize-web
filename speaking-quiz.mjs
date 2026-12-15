@@ -5,8 +5,6 @@ import { PATTERNS, buildFirstPersonSentence } from './verb-dictionary-data.mjs?v
 const ROUND_SECONDS = 5; // 앞면: 돌출형 카운트다운(5->1)이 흐르는 구간
 const REVIEW_SECONDS = 3; // 뒷면: 정답/설명을 보여주는 차분한 리뷰 구간(일시정지 가능)
 const RISE_DELAY_MS = 200; // 카드 안착 후 마이크 자동 오픈까지의 딜레이
-const MUTE_KEY = 'daynize.speakingQuiz.muted'; // 예전 on/off 설정(이어받기용)
-const VOLUME_KEY = 'daynize.speakingQuiz.volume';
 const GUEST_STARS_KEY = 'daynize.speakingQuiz.guestStars';
 
 // ---------- Fisher-Yates ----------
@@ -105,87 +103,7 @@ function buildCard(entry, pattern) {
     };
 }
 
-// ---------- 효과음 전체를 WebAudio로 즉석 합성 ----------
-// 퀴즈 효과음은 "문제 → 설명(정답·해설)으로 카드가 뒤집힐 때"의 플립 판정음 단 하나뿐이다.
-// (카드 등장음·초침 틱·완주 팡파르·버튼 클릭음은 의도적으로 모두 제거했다.)
-// 이 소리는 playSfx('exit') 한 곳을 거쳐 나가고 currentVolume 하나만 참조한다. <audio> 요소는 쓰지 않는다.
-// 볼륨은 (1) 각 효과음의 피크 진폭에 currentVolume을 직접 곱하고 (2) masterGain에도 걸어
-// 이중으로 적용한다 — 일부 안드로이드/iOS 브라우저는 GainNode만으로는 확실히 줄지 않는다.
-// currentVolume이 0이면 노드를 아예 만들지 않고 바로 return(완전 무음).
-export const VOLUME_STEPS = [1, 0.5, 0.2, 0];
-function createSoundEngine() {
-    let ctx = null;
-    let masterGain = null;
-    let currentVolume = 1;
-    try {
-        const saved = localStorage.getItem(VOLUME_KEY);
-        if (saved !== null && VOLUME_STEPS.includes(Number(saved))) currentVolume = Number(saved);
-        else if (localStorage.getItem(MUTE_KEY) === 'true') currentVolume = 0; // 예전 음소거 설정 이어받기
-    } catch { /* storage may be unavailable */ }
-
-    function ensureContext() {
-        if (ctx) return ctx;
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return null;
-        ctx = new AudioCtx();
-        masterGain = ctx.createGain();
-        masterGain.gain.value = currentVolume;
-        masterGain.connect(ctx.destination);
-        return ctx;
-    }
-    function resumeIfNeeded(audioCtx) {
-        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-    }
-    // 모바일 터치 제스처 핸들러에서 직접 호출 — 컨텍스트가 없으면 만들고, suspended면 즉시 깨운다.
-    function wake() {
-        const audioCtx = ensureContext();
-        if (audioCtx) resumeIfNeeded(audioCtx);
-    }
-    /** 모든 효과음의 단일 입구. 무음이면 아무것도 만들지 않는다. */
-    function playSfx(kind, arg) {
-        if (currentVolume === 0) return;
-        const audioCtx = ensureContext();
-        if (!audioCtx) return;
-        resumeIfNeeded(audioCtx);
-        const v = currentVolume;
-        if (kind === 'exit') playFlip(audioCtx, v, arg);
-    }
-    /** 카드 플립 판정음 — 정답(success)은 짧은 상승 2음, 오답/시간초과는 낮은 1음. */
-    function playFlip(audioCtx, v, success) {
-        const t0 = audioCtx.currentTime;
-        const notes = success ? [523.25, 659.25] : [293.66];
-        const step = 0.09;
-        notes.forEach((freq, i) => {
-            const t = t0 + i * step;
-            const osc = audioCtx.createOscillator();
-            osc.type = success ? 'triangle' : 'sine';
-            osc.frequency.setValueAtTime(freq, t);
-            const gain = audioCtx.createGain();
-            gain.gain.setValueAtTime(0.18 * v, t);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-            osc.connect(gain).connect(masterGain);
-            osc.start(t);
-            osc.stop(t + 0.22);
-        });
-    }
-    return {
-        init: ensureContext,
-        wake,
-        playSfx,
-        get currentVolume() { return currentVolume; },
-        setVolume(value) {
-            currentVolume = VOLUME_STEPS.includes(value) ? value : 1;
-            try { localStorage.setItem(VOLUME_KEY, String(currentVolume)); } catch { /* storage may be unavailable */ }
-            if (masterGain) masterGain.gain.setTargetAtTime(currentVolume, ctx.currentTime, 0.01);
-        },
-        /** 100% → 50% → 20% → 0% → 100% … 다음 단계로 넘기고 새 값을 돌려준다. */
-        cycleVolume() {
-            const i = VOLUME_STEPS.indexOf(currentVolume);
-            this.setVolume(VOLUME_STEPS[(i + 1) % VOLUME_STEPS.length]);
-            return currentVolume;
-        },
-    };
-}
+// 효과음은 없다 — 퀴즈는 완전 무음으로 동작한다(카드 등장·타이머·플립·완주 효과음과 볼륨 버튼 모두 제거).
 
 // ---------- 일시정지/재개가 가능한 1초 단위 카운트다운 ----------
 function createPausableCountdown(totalSeconds, { onTick, onDone }) {
@@ -315,7 +233,6 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
                 <div class="sq-combo" id="sq-combo" hidden></div>
                 <div class="sq-progress" id="sq-progress">1 / ${PATTERNS.length}</div>
                 <div class="sq-score">SCORE <strong id="sq-score">0</strong></div>
-                <button type="button" class="sq-mute" id="sq-mute" aria-label="효과음 크기 100%"><span class="sq-vol-icon" aria-hidden="true">🔊</span><span class="sq-vol-badge" id="sq-vol-badge">100%</span></button>
             </div>
             <div class="sq-hud-progress" role="progressbar" aria-label="진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="sq-hud-progress-fill" id="sq-progress-fill"></span></div>
             <div class="sq-stage">
@@ -354,7 +271,6 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         progressBar: root.querySelector('.sq-hud-progress'),
         progressFill: root.querySelector('#sq-progress-fill'),
         score: root.querySelector('#sq-score'),
-        mute: root.querySelector('#sq-mute'),
         deck: root.querySelector('#sq-deck'),
         deckCount: root.querySelector('#sq-deck-count'),
         cardStage: root.querySelector('#sq-card-stage'),
@@ -371,27 +287,6 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         startBtn: root.querySelector('#sq-start-btn'),
         result: root.querySelector('#sq-result'),
     };
-
-    const sound = createSoundEngine();
-    const volumeBadge = els.mute.querySelector('#sq-vol-badge');
-    const volumeIcon = els.mute.querySelector('.sq-vol-icon');
-    function renderVolumeButton() {
-        const v = sound.currentVolume;
-        const label = v === 0 ? 'OFF' : `${Math.round(v * 100)}%`;
-        volumeIcon.textContent = v === 0 ? '🔇' : v <= 0.2 ? '🔈' : v <= 0.5 ? '🔉' : '🔊';
-        volumeBadge.textContent = label;
-        els.mute.dataset.level = label;
-        els.mute.setAttribute('aria-label', v === 0 ? '효과음 꺼짐 — 눌러서 100%로' : `효과음 크기 ${label} — 눌러서 줄이기`);
-    }
-    renderVolumeButton();
-    // 한 번 누를 때마다 100% → 50% → 20% → OFF로 돌고, 바뀐 크기를 확인할 수 있게
-    // 퀴즈에 남은 유일한 효과음(플립 판정음)을 그 크기로 한 번 들려준다. OFF면 무음.
-    els.mute.addEventListener('click', () => {
-        sound.wake();
-        sound.cycleVolume();
-        renderVolumeButton();
-        sound.playSfx('exit', true);
-    });
 
     let state = null;
     let timerHandle = null;
@@ -667,7 +562,6 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
             stamp.disabled = success;
             stamp.setAttribute('aria-label', success ? '통과' : '다시 뒤집어 이 카드 재도전');
             stamp.onclick = success ? null : retryThisCard;
-            sound.playSfx('exit', success);
 
             // 뒷면(정답/설명) 리뷰 구간 — 앞면의 돌출형 카운트다운 대신 작고 차분한
             // "Ns" 표시 + 일시정지/계속 + 다시 뒤집기 버튼만 둔다. 일시정지 중엔 카운트가 멈춰서 유지된다.
@@ -831,9 +725,8 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         els.startScreen.hidden = false;
         els.startVerb.textContent = `${entry.b} — ${entry.k.split('·')[0]}`;
         els.startBtn.onclick = () => {
-            // 동기 호출 순서가 핵심: 이 click 핸들러 "안에서" 바로 오디오 컨텍스트를 깨우고
-            // SpeechRecognition을 최초 기동해야 iOS/Android가 진짜 사용자 제스처로 인식한다.
-            sound.wake();
+            // 동기 호출 순서가 핵심: 이 click 핸들러 "안에서" 바로 SpeechRecognition을
+            // 최초 기동해야 iOS/Android가 진짜 사용자 제스처로 인식한다.
             initSpeechGrader();
             els.startScreen.hidden = true;
             drawNextCard();
