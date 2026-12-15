@@ -6,6 +6,15 @@ const ROUND_SECONDS = 5; // 앞면: 돌출형 카운트다운(5->1)이 흐르는
 const REVIEW_SECONDS = 3; // 뒷면: 정답/설명을 보여주는 차분한 리뷰 구간(일시정지 가능)
 const RISE_DELAY_MS = 200; // 카드 안착 후 마이크 자동 오픈까지의 딜레이
 const GUEST_STARS_KEY = 'daynize.speakingQuiz.guestStars';
+// 안드로이드(갤럭시 등)는 브라우저 음성인식(SpeechRecognition)을 켜고 끌 때 OS가 시스템 '딩' 소리를
+// 내고, 이 소리는 웹페이지가 끌 수 없다. 그래서 안드로이드에서는 음성인식 대신 마이크를 직접 녹음해
+// 데이나이즈 서버의 음성→글자 변환(/transcribe)으로 채점한다 — 녹음(getUserMedia/MediaRecorder)은
+// 시스템 소리를 내지 않는다. 데스크톱·iOS는 지금처럼 브라우저 음성인식을 쓴다.
+const TRANSCRIBE_ENDPOINT = 'https://api.daynize.co.kr/transcribe';
+const CHECKPOINTS_MS = [2000, 3500]; // 5초 중간 채점 시점(빨리 말하면 빨리 통과 + 속도 점수 유지)
+const MAX_TRANSCRIBE_PER_MIN = 18;   // 서버 한도(IP당 분당 20회)보다 살짝 낮게
+const USE_SERVER_GRADING = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '')
+    && !!(navigator.mediaDevices?.getUserMedia && typeof window !== 'undefined' && window.MediaRecorder && window.OfflineAudioContext);
 
 // ---------- Fisher-Yates ----------
 function shuffle(list) {
@@ -136,6 +145,127 @@ function createPausableCountdown(totalSeconds, { onTick, onDone }) {
     };
 }
 
+// ---------- 안드로이드용: 녹음 → 서버 음성인식 채점 ----------
+// 녹음 조각(webm/opus)을 16kHz 모노 WAV로 바꾼다. OfflineAudioContext는 '디코딩/리샘플링 전용'
+// 오프라인 계산기라 스피커로 아무 소리도 내지 않는다(효과음과 무관).
+async function blobToWav(blob) {
+    const decoder = new window.OfflineAudioContext(1, 1, 16000);
+    const audio = await decoder.decodeAudioData(await blob.arrayBuffer());
+    const length = audio.length;
+    const mono = new Float32Array(length);
+    for (let c = 0; c < audio.numberOfChannels; c++) {
+        const data = audio.getChannelData(c);
+        for (let i = 0; i < length; i++) mono[i] += data[i] / audio.numberOfChannels;
+    }
+    const buffer = new ArrayBuffer(44 + length * 2);
+    const view = new DataView(buffer);
+    const writeText = (offset, text) => { for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i)); };
+    writeText(0, 'RIFF'); view.setUint32(4, 36 + length * 2, true); writeText(8, 'WAVE');
+    writeText(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, audio.sampleRate, true); view.setUint32(28, audio.sampleRate * 2, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    writeText(36, 'data'); view.setUint32(40, length * 2, true);
+    for (let i = 0; i < length; i++) {
+        const v = Math.max(-1, Math.min(1, mono[i]));
+        view.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+    }
+    return new Blob([buffer], { type: 'audio/wav' });
+}
+
+function createServerGrader({ onDenied, onUnsupported }) {
+    let streamPromise = null;
+    let stream = null;
+    let card = null;
+    const sentAt = [];
+    function throttled() {
+        const now = Date.now();
+        while (sentAt.length && now - sentAt[0] > 60_000) sentAt.shift();
+        return sentAt.length >= MAX_TRANSCRIBE_PER_MIN;
+    }
+    async function transcribe(chunks, mimeType) {
+        const blob = new Blob(chunks, { type: mimeType || 'audio/webm' });
+        if (blob.size < 1500) return ''; // 거의 빈 녹음
+        const wav = await blobToWav(blob);
+        sentAt.push(Date.now());
+        const response = await fetch(TRANSCRIBE_ENDPOINT, {
+            method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav, cache: 'no-store',
+            signal: AbortSignal.timeout(15_000),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+        return typeof result.transcript === 'string' ? result.transcript.trim() : '';
+    }
+    function endCard() {
+        const c = card;
+        if (!c) return;
+        c.done = true;
+        c.timers.forEach(clearTimeout);
+        if (c.recorder && c.recorder.state !== 'inactive') { try { c.recorder.stop(); } catch { /* ignore */ } }
+        card = null;
+    }
+    return {
+        supported: true,
+        server: true,
+        /** "시작하기" 클릭 안에서 호출 — 마이크 권한을 한 번 받고, 퀴즈 한 판 동안 스트림을 유지한다. */
+        start() {
+            if (streamPromise) return streamPromise;
+            streamPromise = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+                .then((s) => { stream = s; return s; })
+                .catch(() => { streamPromise = null; onDenied?.(); return null; });
+            return streamPromise;
+        },
+        get ready() { return streamPromise || Promise.resolve(null); },
+        mark() {},
+        /** 카드 한 장의 녹음을 시작하고, 중간 시점마다 지금까지의 녹음을 채점한다. */
+        beginCard(onHeard) {
+            endCard();
+            const c = { chunks: [], recorder: null, timers: [], done: false, busy: null };
+            card = c;
+            (async () => {
+                const s = await streamPromise;
+                if (!s || c.done) return;
+                let recorder;
+                try { recorder = new MediaRecorder(s); } catch { onUnsupported?.(); return; }
+                c.recorder = recorder;
+                recorder.ondataavailable = (event) => { if (event.data?.size) c.chunks.push(event.data); };
+                recorder.start(250);
+                for (const at of CHECKPOINTS_MS) {
+                    c.timers.push(setTimeout(() => {
+                        if (c.done || c.busy || throttled()) return;
+                        c.busy = transcribe(c.chunks.slice(), recorder.mimeType)
+                            .then((text) => { if (!c.done && text) onHeard(text, at); })
+                            .catch(() => { /* 중간 채점 실패는 무시 — 마지막 채점에서 다시 본다 */ })
+                            .finally(() => { c.busy = null; });
+                    }, at));
+                }
+            })();
+        },
+        /** 5초가 끝났을 때: 녹음을 멈추고 전체를 채점한다. 글자(빈 문자열 포함) 또는 서버 오류면 null. */
+        async finishCard() {
+            const c = card;
+            if (!c || c.done) return '';
+            c.timers.forEach(clearTimeout);
+            const recorder = c.recorder;
+            if (!recorder) return '';
+            await new Promise((resolve) => {
+                if (recorder.state === 'inactive') { resolve(); return; }
+                recorder.addEventListener('stop', resolve, { once: true });
+                try { recorder.stop(); } catch { resolve(); }
+            });
+            if (c.busy) await c.busy;
+            if (c.done) return '';
+            try { return await transcribe(c.chunks, recorder.mimeType); } catch { return null; }
+        },
+        endCard,
+        stop() {
+            endCard();
+            stream?.getTracks().forEach((track) => track.stop());
+            stream = null;
+            streamPromise = null;
+        },
+    };
+}
+
 // ---------- Web Speech API 래퍼 ----------
 function createSpeechGrader({ onInterim, onFinal, onEnd, onUnsupported, onDenied }) {
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -256,6 +386,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
             <div class="sq-start-screen" id="sq-start-screen">
                 <p class="sq-start-verb" id="sq-start-verb"></p>
                 <p class="sq-start-desc">동사 하나, ${PATTERNS.length}가지 패턴. 5초 안에 "I"로 바로 말해보세요.</p>
+                <p class="sq-start-note" id="sq-start-note" hidden>채점을 위해 말한 음성이 데이나이즈 서버(Google Gemini 음성 인식)로 전송돼요.</p>
                 <button type="button" class="sq-start-btn" id="sq-start-btn">⚡ 시작하기</button>
             </div>
             <div class="sq-result" id="sq-result" hidden></div>
@@ -284,6 +415,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         manualBtn: root.querySelector('#sq-manual-btn'),
         startScreen: root.querySelector('#sq-start-screen'),
         startVerb: root.querySelector('#sq-start-verb'),
+        startNote: root.querySelector('#sq-start-note'),
         startBtn: root.querySelector('#sq-start-btn'),
         result: root.querySelector('#sq-result'),
     };
@@ -434,6 +566,21 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
     function initSpeechGrader() {
         els.manualBtn.hidden = true;
         listeningSession = true;
+        if (USE_SERVER_GRADING) {
+            grader = createServerGrader({
+                onUnsupported: () => {
+                    els.manualBtn.hidden = false;
+                    els.transcript.textContent = '이 브라우저는 녹음을 지원하지 않아요 — 말한 뒤 아래 버튼으로 직접 확인해 주세요.';
+                },
+                onDenied: () => {
+                    listeningSession = false;
+                    els.manualBtn.hidden = false;
+                    els.transcript.textContent = '마이크 권한이 꺼져 있어요 — 말한 뒤 아래 버튼으로 직접 확인해 주세요.';
+                },
+            });
+            grader.start();
+            return;
+        }
         grader = createSpeechGrader({
             onInterim: (text) => {
                 if (!roundCtx || roundCtx.settled) return;
@@ -523,13 +670,15 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         let riseHandle = null;
         let exitHandle = null;
 
-        function settle(success) {
+        function settle(success, elapsedMs) {
             if (settled || cancelled) return;
             settled = true;
             if (roundCtx) roundCtx.settled = true;
             clearTimer();
             els.mic.hidden = true; // 인식 세션은 끄지 않는다(끄고 켤 때마다 안드로이드 시스템 '딩')
-            const elapsed = Date.now() - timerStart;
+            grader?.endCard?.();   // 안드로이드(서버 채점): 이 카드 녹음만 멈춘다(마이크 스트림은 유지)
+            // 서버 채점은 '몇 초까지의 녹음에서 맞았는지'를 반응 시간으로 쓴다(네트워크 지연 제외).
+            const elapsed = elapsedMs ?? (Date.now() - timerStart);
             if (!isReview) {
                 const key = card.pattern.id;
                 const attempts = state.attempts.get(key) || 0;
@@ -634,6 +783,7 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
             cancel() {
                 cancelled = true;
                 settled = true;
+                grader?.endCard?.();
                 if (riseHandle) clearTimeout(riseHandle);
                 if (exitHandle) clearTimeout(exitHandle);
             },
@@ -643,10 +793,38 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
             riseHandle = null;
             if (settled || cancelled) return;
             els.mic.hidden = false;
+            if (grader?.server) {
+                grader.beginCard((text, atMs) => {
+                    if (settled || cancelled) return;
+                    state.lastHeard = text;
+                    els.transcript.textContent = text;
+                    if (gradeAnswer(text, card)) settle(true, atMs);
+                });
+                startRoundTimer(finishServerRound);
+                return;
+            }
             grader?.mark();  // 이전 카드에서 한 말은 이번 카드 채점에서 제외
             grader?.start(); // 세션이 이미 켜져 있으면 아무것도 안 한다(시스템 '딩' 없음)
             startRoundTimer(() => settle(false));
         }, RISE_DELAY_MS);
+
+        // 안드로이드(서버 채점): 5초가 끝나면 전체 녹음을 한 번 더 채점한 뒤 뒤집는다.
+        async function finishServerRound() {
+            if (settled || cancelled) return;
+            els.mic.hidden = true;
+            els.transcript.textContent = '채점 중…';
+            const text = await grader.finishCard();
+            if (settled || cancelled) return;
+            if (text === null) {
+                els.manualBtn.hidden = false;
+                els.transcript.textContent = '채점 서버에 연결하지 못했어요 — 아래 버튼으로 직접 확인할 수도 있어요.';
+                settle(false, ROUND_SECONDS * 1000);
+                return;
+            }
+            state.lastHeard = text;
+            els.transcript.textContent = text;
+            settle(!!text && gradeAnswer(text, card), ROUND_SECONDS * 1000);
+        }
 
         els.manualBtn.onclick = () => settle(true);
     }
@@ -724,11 +902,23 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         els.result.hidden = true;
         els.startScreen.hidden = false;
         els.startVerb.textContent = `${entry.b} — ${entry.k.split('·')[0]}`;
+        els.startNote.hidden = !USE_SERVER_GRADING;
         els.startBtn.onclick = () => {
-            // 동기 호출 순서가 핵심: 이 click 핸들러 "안에서" 바로 SpeechRecognition을
-            // 최초 기동해야 iOS/Android가 진짜 사용자 제스처로 인식한다.
+            // 동기 호출 순서가 핵심: 이 click 핸들러 "안에서" 바로 SpeechRecognition(안드로이드는
+            // 마이크 녹음)을 최초 기동해야 iOS/Android가 진짜 사용자 제스처로 인식한다.
             initSpeechGrader();
             els.startScreen.hidden = true;
+            if (grader?.server) {
+                // 마이크 권한 창에 답하는 동안 첫 카드 5초가 흘러가지 않게, 권한이 정해진 뒤 시작한다.
+                const session = state;
+                els.transcript.textContent = '마이크 준비 중…';
+                grader.ready.then(() => {
+                    if (closed || state !== session) return;
+                    if (els.transcript.textContent === '마이크 준비 중…') els.transcript.textContent = '';
+                    drawNextCard();
+                });
+                return;
+            }
             drawNextCard();
         };
     }
