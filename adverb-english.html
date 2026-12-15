@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#FAF8F3" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0E1B1D" media="(prefers-color-scheme: dark)">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <title>말맛·뉘앙스 부사 | DAYNIZE</title>
+    <meta name="description"
+        content="솔직함, 완곡한 거절, 확신, 화제 전환까지! 말의 온도를 바꾸는 영어 부사 24개를 그림과 예문, 발음으로 익혀 보세요.">
+    <meta name="robots" content="index, follow">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap">
+    <!-- 카드·배너·탭 디자인은 주방영어 스타일을 그대로 쓰고, 다른 부분만 damage-english.css에 둔다. -->
+    <link rel="stylesheet" href="kitchen-english.css?v=18">
+    <link rel="stylesheet" href="site-subnav.css?v=30">
+    <link rel="stylesheet" href="speaking-quiz.css?v=31">
+    <link rel="stylesheet" href="damage-english.css?v=31">
+</head>
+
+<body>
+    <header class="vdp-header">
+        <a class="vdp-back" href="/">← 메인으로</a>
+        <a class="vdp-logo" href="/" aria-label="DAYNIZE 홈">
+            <img src="DAYNIZE LOGO ONLY.png" alt="DAYNIZE">
+        </a>
+    </header>
+    <nav class="site-subnav" aria-label="학습 메뉴">
+        <a href="/verb-dictionary.html">동사활용사전</a>
+        <a href="/nuance-expansion.html">뉘앙스 확장</a>
+        <a href="/kitchen-english.html">주방영어</a>
+        <a href="/damage-english.html">상태·손상 영어</a>
+        <a href="/repair-english.html">수리·관리 영어</a>
+        <a href="/medical-english.html">증상·병원 영어</a>
+        <a href="/emotion-english.html">감정·성격 영어</a>
+        <a href="/adverb-english.html" aria-current="page">말맛·뉘앙스 부사</a>
+    </nav>
+    <script>
+        // 메뉴가 넘치는 좁은 화면에서는 지금 보고 있는 페이지 이름이 가운데 오게 한다.
+        (function (nav) { var on = nav.querySelector('[aria-current]'); nav.scrollLeft = on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2; })(document.querySelector('.site-subnav'));
+    </script>
+
+    <main class="ke-main">
+        <section class="ke-hero" aria-labelledby="ke-title">
+            <div class="ke-hero-copy">
+                <p class="ke-kicker">INTERMEDIATE · 말맛·뉘앙스 부사</p>
+                <h1 class="ke-title de-title" id="ke-title">단어 하나만 얹어도<br>말의 온도가 달라지는 원어민 부사</h1>
+                <p class="ke-hero-line de-hero-line">딱딱한 직설 화법에서 벗어나 솔직함, 완곡한 거절, 확신, 자연스러운 화제 전환을 살려주는 어른의 대화 윤활유입니다.</p>
+                <button type="button" class="de-quiz-btn" data-quiz="all">⚡ 24개 전부 5초 말하기</button>
+            </div>
+            <div class="ke-hero-art" id="ke-hero-art" aria-hidden="true"></div>
+        </section>
+
+        <div class="ke-stage-nav" id="de-filter" role="group" aria-label="말투로 골라 보기"></div>
+        <div id="de-groups"></div>
+    </main>
+
+    <div id="speaking-quiz-root" hidden></div>
+    <script type="module" src="adverb-english.js?v=32"></script>
+</body>
+
+</html>

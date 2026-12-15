@@ -708,6 +708,7 @@ const IRREGULAR_FALLBACK_VERBS = {
     wind: ['winds', 'wound', 'wound', 'winding'],
     withdraw: ['withdraws', 'withdrew', 'withdrawn', 'withdrawing'],
     wring: ['wrings', 'wrung', 'wrung', 'wringing'],
+    prefer: ['prefers', 'preferred', 'preferred', 'preferring'],
 };
 
 // 단모음+단자음으로 끝나는 '1음절' 단어만 자음 중복 대상으로 본다(과잉 중복 방지).
@@ -942,6 +943,25 @@ export const EXTRA_KO_MEANINGS = {
     inject: '주사하다',
     bandage: '붕대를 감다',
     prescribe: '처방하다',
+    relieve: '안심시키다·덜어 주다',
+    overwhelm: '압도하다',
+    resent: '분하게 여기다',
+    trust: '믿다·신뢰하다',
+    rely: '의지하다',
+    welcome: '환영하다·맞이하다',
+    handle: '다루다·처리하다',
+    rush: '서두르다',
+    reward: '보상하다',
+    bore: '지루하게 하다',
+    trick: '속이다',
+    exhaust: '지치게 하다',
+    distract: '산만하게 하다·방해하다',
+    refresh: '상쾌하게 하다',
+    compose: '가다듬다·작곡하다',
+    like: '좋아하다',
+    waste: '낭비하다',
+    prefer: '선호하다·더 좋아하다',
+    sleep: '자다',
 };
 
 // 자주 검색되는 외부 동사에도 내장 동사처럼 영어 완성어(c)와 그와 호응하는 한국어 구절(ck)을 붙인다.
@@ -1113,6 +1133,25 @@ export const EXTRA_EXAMPLES = {
     inject: ['the medicine', '약을 주사하다'],
     bandage: ['the wound', '상처에 붕대를 감다'],
     prescribe: ['some medicine', '약을 처방하다'],
+    relieve: ['the patient', '환자를 안심시키다'],
+    overwhelm: ['the audience', '관객을 압도하다'],
+    resent: ['the decision', '그 결정을 분하게 여기다'],
+    trust: ['the doctor', '의사를 믿다'],
+    rely: ['on the team', '팀에 의지하다'],
+    welcome: ['the guests', '손님들을 환영하다'],
+    handle: ['the problem', '그 문제를 다루다'],
+    rush: ['to work', '서둘러 출근하다'],
+    reward: ['the winner', '우승자에게 보상하다'],
+    bore: ['the audience', '관객을 지루하게 하다'],
+    trick: ['the guard', '경비원을 속이다'],
+    exhaust: ['the players', '선수들을 지치게 하다'],
+    distract: ['the driver', '운전자를 산만하게 하다'],
+    refresh: ['the guests', '손님들을 상쾌하게 하다'],
+    compose: ['a song', '노래를 작곡하다'],
+    like: ['this song', '이 노래를 좋아하다'],
+    waste: ['time', '시간을 낭비하다'],
+    prefer: ['tea', '차를 더 좋아하다'],
+    sleep: ['well', '잘 자다'],
 };
 
 // 사람이 주어가 될 수 없는 동사의 주어([한국어, 한국어 주격, 영어]). "He is raining / 그는 비가 오고 있어"를 막는다.

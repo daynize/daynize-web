@@ -2,8 +2,8 @@
 // - 검색/추천 칩: /verb-dictionary.html?q=단어 로 이동(그 페이지가 바로 검색해 보여준다).
 // - 퀴즈 CTA: 메인 화면을 떠나지 않고 아케이드 카드 퀴즈 오버레이를 바로 띄운다.
 //   잠금 규칙은 동사활용사전 페이지와 똑같다(무료 체험 동사는 누구나, 나머지 내장 동사는 유료 회원).
-import { ALL_ENTRIES, EXTRA_KO_MEANINGS, isFree, buildExternalEntry } from './verb-dictionary-data.mjs?v=30';
-import { createSpeakingQuiz, saveGuestStars, checkQuizAccess } from './speaking-quiz.mjs?v=30';
+import { ALL_ENTRIES, EXTRA_KO_MEANINGS, isFree, buildExternalEntry } from './verb-dictionary-data.mjs?v=32';
+import { createSpeakingQuiz, saveGuestStars, checkQuizAccess } from './speaking-quiz.mjs?v=32';
 import { getAccessState, requireActionAccess } from './auth-paywall-guard.js';
 
 const SPEAKING_API_BASE = (() => {

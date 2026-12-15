@@ -25,7 +25,9 @@ for f in index.html favicon.ico "DAYNIZE LOGO ONLY.png" admin-gate.css admin-gat
          kitchen-english.html kitchen-english.css kitchen-english.js kitchen-english-data.mjs kitchen-icons.mjs nuance-icons.mjs \
          damage-english.html damage-english.css damage-english.js damage-english-data.mjs damage-icons.mjs site-subnav.css \
          lesson-page.mjs lesson-icon-kit.mjs repair-english.html repair-english.js repair-english-data.mjs repair-icons.mjs \
-         medical-english.html medical-english.js medical-english-data.mjs medical-icons.mjs; do
+         medical-english.html medical-english.js medical-english-data.mjs medical-icons.mjs \
+         emotion-english.html emotion-english.js emotion-english-data.mjs emotion-icons.mjs \
+         adverb-english.html adverb-english.js adverb-english-data.mjs adverb-icons.mjs; do
   cp "$SRC/$f" "$STAGE/$f"
 done
 

@@ -900,6 +900,12 @@
             font-weight: 700;
         }
 
+        /* 글자가 많은 부제도 한 줄로 두어 옆 카드와 제목 높이를 맞춘다. */
+        .category-copy .category-count-long {
+            letter-spacing: -.07em;
+            white-space: nowrap;
+        }
+
         .category-copy strong {
             margin-top: 5px;
             font-family: var(--serif);
@@ -3020,43 +3026,54 @@
             font-size: 13px;
         }
 
-        /* 메뉴가 10개라 1181~1439px에서는 글자와 간격을 줄여 한 줄을 지키고,
-           그보다 좁으면 모바일과 같은 펼침 메뉴(햄버거)로 바꾼다. */
-        @media (min-width: 1181px) and (max-width: 1439px) {
-            .main-nav { gap: clamp(9px, 1.1vw, 14px); }
-            .main-nav a,
-            .main-nav .nav-account { font-size: 15px; letter-spacing: -.02em; }
+        /* 테마 영어 6개 페이지: 넓은 화면에서는 '테마 영어'를 누르거나 올리면 펼쳐지고,
+           900px 이하 펼침 메뉴(햄버거) 안에서는 묶음 없이 6개를 바로 보여준다. */
+        .main-nav .nav-group-toggle {
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: #3e4943;
+            font: inherit;
+            font-size: 16px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
         }
+        .main-nav .nav-group-toggle:hover,
+        .main-nav .nav-group-toggle[aria-expanded="true"] { color: var(--sage); }
 
-        @media (min-width: 1440px) {
-            .main-nav { gap: 16px; }
-        }
-
-        @media (min-width: 901px) and (max-width: 1180px) {
-            .menu-toggle { display: block; }
-            .main-nav {
+        @media (min-width: 901px) {
+            .main-nav { gap: clamp(12px, 2vw, 30px); }
+            .nav-group { position: relative; }
+            .nav-group-menu {
                 position: absolute;
                 top: 100%;
-                right: 32px;
-                display: none;
-                flex-direction: column;
-                align-items: stretch;
-                gap: 0;
-                width: 320px;
-                padding: 8px 22px 18px;
+                left: 50%;
+                z-index: 5;
+                visibility: hidden;
+                opacity: 0;
+                min-width: 190px;
+                padding: 8px;
                 border: 1px solid var(--line);
-                border-top: 0;
-                background: rgba(248, 247, 242, .98);
+                border-radius: 14px;
+                background: #fffdf8;
                 box-shadow: 0 14px 28px rgba(54, 68, 60, .14);
+                transform: translate(-50%, 12px);
+                transition: opacity .15s, visibility .15s;
             }
-            .main-nav.is-open { display: flex; }
-            .main-nav a,
-            .main-nav .nav-account { padding: 12px 8px; text-align: left; }
+            /* 버튼과 목록 사이 빈틈을 지날 때 목록이 닫히지 않게 한다. */
+            .nav-group-menu::before { content: ""; position: absolute; inset: -14px 0 100%; }
+            .nav-group-menu a { display: block; padding: 10px 14px; border-radius: 9px; }
+            .nav-group-menu a:hover,
+            .nav-group-menu a:focus-visible { background: #eef3ee; }
+            .nav-group.is-open .nav-group-menu { visibility: visible; opacity: 1; }
         }
 
         /* 키 작은 화면에서도 펼친 메뉴의 마지막 항목(로그인)까지 닿을 수 있게 한다. */
-        @media (max-width: 1180px) {
+        @media (max-width: 900px) {
             .main-nav { max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); overflow-y: auto; }
+            .main-nav .nav-group-toggle { display: none; }
+            .nav-group-menu a { display: block; }
         }
 
         @media (max-width: 900px) {
@@ -3356,10 +3373,17 @@
                 <a href="#conversation">오늘의 회화</a>
                 <a href="#voice">음성 스튜디오</a>
                 <a href="/verb-dictionary.html">동사활용사전</a>
-                <a href="/kitchen-english.html">주방영어</a>
-                <a href="/damage-english.html">상태·손상 영어</a>
-                <a href="/repair-english.html">수리·관리 영어</a>
-                <a href="/medical-english.html">증상·병원 영어</a>
+                <div class="nav-group">
+                    <button class="nav-group-toggle" type="button" aria-expanded="false" aria-controls="nav-theme-menu">테마 영어 <span aria-hidden="true">▾</span></button>
+                    <div class="nav-group-menu" id="nav-theme-menu">
+                        <a href="/kitchen-english.html">주방영어</a>
+                        <a href="/damage-english.html">상태·손상 영어</a>
+                        <a href="/repair-english.html">수리·관리 영어</a>
+                        <a href="/medical-english.html">증상·병원 영어</a>
+                        <a href="/emotion-english.html">감정·성격 영어</a>
+                        <a href="/adverb-english.html">말맛·뉘앙스 부사</a>
+                    </div>
+                </div>
                 <button class="nav-account" type="button" data-account-action>로그인</button>
             </nav>
         </div>
@@ -3692,8 +3716,7 @@
                 <div class="category-carousel" aria-label="중급 강의 카테고리">
                     <div class="category-track" id="intermediate-track" tabindex="0" aria-live="polite">
                         <a class="category-card" href="/verb-dictionary.html">
-                            <img src="https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=900&q=85"
-                                alt="" loading="lazy">
+                            <img src="IMAGE/verb-dictionary-card.webp" alt="" loading="lazy">
                             <span class="category-copy">
                                 <span class="category-count">핵심 207개 + 무한 검색</span>
                                 <strong>동사활용사전</strong>
@@ -3702,8 +3725,7 @@
                             </span>
                         </a>
                         <a class="category-card vd-active-card" href="/nuance-expansion.html">
-                            <img src="https://images.unsplash.com/photo-1587614382346-4ec70e388b28?auto=format&fit=crop&w=900&q=85"
-                                alt="" loading="lazy">
+                            <img src="IMAGE/nuance-expansion-card.webp" alt="" loading="lazy">
                             <span class="category-copy">
                                 <span class="category-count">학습 콘텐츠 10개</span>
                                 <strong>상황별 뉘앙스 확장</strong>
@@ -3712,8 +3734,7 @@
                             </span>
                         </a>
                         <a class="category-card vd-active-card" href="/kitchen-english.html">
-                            <img src="https://images.unsplash.com/photo-1466637574441-749b8f19452f?auto=format&fit=crop&w=900&q=85"
-                                alt="" loading="lazy">
+                            <img src="IMAGE/kitchen-english-card.webp" alt="" loading="lazy">
                             <span class="category-copy">
                                 <span class="category-count">조리 동사 39개 · 4단계</span>
                                 <strong>주방영어</strong>
@@ -3742,28 +3763,30 @@
                         <a class="category-card vd-active-card" href="/medical-english.html">
                             <img src="IMAGE/medical-english-card.webp" alt="" loading="lazy">
                             <span class="category-copy">
-                                <span class="category-count">증상·진료 표현 30개 · 5가지 상황</span>
+                                <span class="category-count">증상 표현 30개 · 5가지 상황</span>
                                 <strong>증상·병원 영어</strong>
                                 <span>열, 통증, 부상부터 처방까지! 해외 약국과 병원에서 내 몸 상태를 정확히</span>
                                 <span class="vd-open-cue">클릭하여 증상 표현 보기 →</span>
                             </span>
                         </a>
-                        <button type="button" class="category-card vd-soon-card" data-intermediate-id="soon-04">
-                            <span class="vd-soon-thumb"><span class="vd-soon-badge">COMING SOON</span></span>
+                        <a class="category-card vd-active-card" href="/emotion-english.html">
+                            <img src="IMAGE/emotion-english-card.webp" alt="" loading="lazy">
                             <span class="category-copy">
-                                <span class="category-count">오픈 예정 · PART 04</span>
-                                <strong>어른의 문장 구조</strong>
-                                <span>단문을 넘어 논리적이고 품격 있는 복문으로 확장하는 코스가 추가됩니다.</span>
+                                <span class="category-count category-count-long">어른의 형용사 30개 · 5가지 마음</span>
+                                <strong>감정·성격 영어</strong>
+                                <span>서운하고, 찝찝하고, 뿌듯하고! happy, sad로 퉁치던 속마음과 사람 됨됨이를 정확히</span>
+                                <span class="vd-open-cue">클릭하여 감정 표현 보기 →</span>
                             </span>
-                        </button>
-                        <button type="button" class="category-card vd-soon-card" data-intermediate-id="soon-05">
-                            <span class="vd-soon-thumb"><span class="vd-soon-badge">COMING SOON</span></span>
+                        </a>
+                        <a class="category-card vd-active-card" href="/adverb-english.html">
+                            <img src="IMAGE/adverb-english-card.webp" alt="" loading="lazy">
                             <span class="category-copy">
-                                <span class="category-count">오픈 예정 · PART 05</span>
-                                <strong>실전 비즈니스 & 교양</strong>
-                                <span>격식 있는 자리에서 자연스럽게 쓰이는 세련된 영어 표현이 곧 열립니다.</span>
+                                <span class="category-count">핵심 부사 24개 · 4가지 말투</span>
+                                <strong>말맛·뉘앙스 부사</strong>
+                                <span>솔직하게, 완곡하게, 확실하게! 단어 하나로 말의 온도를 바꾸는 원어민 부사</span>
+                                <span class="vd-open-cue">클릭하여 핵심 부사 보기 →</span>
                             </span>
-                        </button>
+                        </a>
                     </div>
                     <div class="category-carousel-controls">
                         <button class="category-arrow" type="button" data-intermediate-scroll="-1"
@@ -4312,7 +4335,7 @@
     <script type="module" src="verb-dictionary.js"></script>
     <div id="speaking-quiz-root" hidden></div>
     <div class="hvq-toast" id="hvq-toast" role="status" aria-live="polite" hidden></div>
-    <script type="module" src="home-verb-quiz.js?v=30"></script>
+    <script type="module" src="home-verb-quiz.js?v=32"></script>
     <script type="module">
         import { trackRecentLesson as saveLessonContext, saveRecentLesson } from './gemini-live-test/lesson-context.mjs';
         import { checkIsPaidUser, rememberMembershipEmail, forgetMembershipEmail } from './membership-status.js';
@@ -4363,6 +4386,27 @@
             const showLogoFallback = () => { logoImage.hidden = true; logoFallback.hidden = false; };
             logoImage.addEventListener('error', showLogoFallback, { once: true });
             if (logoImage.complete && logoImage.naturalWidth === 0) showLogoFallback();
+            // '테마 영어' 묶음 메뉴: 마우스는 올리면, 터치·키보드는 누르면 펼쳐진다.
+            const themeGroup = document.querySelector('.nav-group');
+            const themeToggle = themeGroup.querySelector('.nav-group-toggle');
+            let hovering = false;
+            const setThemeMenu = (open) => {
+                themeGroup.classList.toggle('is-open', open);
+                themeToggle.setAttribute('aria-expanded', String(open));
+            };
+            themeGroup.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') { hovering = true; setThemeMenu(true); } });
+            themeGroup.addEventListener('pointerleave', (event) => { if (event.pointerType === 'mouse') { hovering = false; setThemeMenu(false); } });
+            // 마우스는 올리는 순간 이미 열려 있으므로, 눌렀을 때 도로 닫히지 않게 한다.
+            themeToggle.addEventListener('click', () => setThemeMenu(hovering || !themeGroup.classList.contains('is-open')));
+            themeGroup.addEventListener('focusout', (event) => { if (!themeGroup.contains(event.relatedTarget)) setThemeMenu(false); });
+            document.addEventListener('click', (event) => { if (!themeGroup.contains(event.target)) setThemeMenu(false); });
+            document.addEventListener('keydown', (event) => {
+                if (event.key !== 'Escape' || !themeGroup.classList.contains('is-open')) return;
+                const hadFocus = themeGroup.contains(document.activeElement);
+                setThemeMenu(false);
+                if (hadFocus) themeToggle.focus();
+            });
+
             menuButton.addEventListener('click', () => {
                 const isOpen = menuButton.getAttribute('aria-expanded') === 'true';
                 menuButton.setAttribute('aria-expanded', String(!isOpen));
