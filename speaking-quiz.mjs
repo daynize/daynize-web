@@ -12,7 +12,14 @@ const GUEST_STARS_KEY = 'daynize.speakingQuiz.guestStars';
 // 시스템 소리를 내지 않는다. 데스크톱·iOS는 지금처럼 브라우저 음성인식을 쓴다.
 const TRANSCRIBE_ENDPOINT = 'https://api.daynize.co.kr/transcribe';
 const CHECKPOINTS_MS = [2000, 3500]; // 5초 중간 채점 시점(빨리 말하면 빨리 통과 + 속도 점수 유지)
-const MAX_TRANSCRIBE_PER_MIN = 18;   // 서버 한도(IP당 분당 20회)보다 살짝 낮게
+const MAX_CHECKPOINT_PER_MIN = 14;   // 서버 한도(분당 20회) 안에서 마지막 채점 몫을 남겨 두고 중간 채점만 제한
+const TRANSCRIBE_TIMEOUT_MS = 10_000;
+const VERDICT_MIN_MS = 1200;         // 늦게 도착한 PASS/TRY AGAIN도 최소 이만큼은 보여준 뒤 넘어간다
+// 목소리 판별(30ms 프레임 RMS, 0~1). 작은 목소리를 무음으로 오판하지 않도록 낮게 잡는다.
+const SILENCE_RMS = 0.006;           // 이보다 큰 프레임이
+const MIN_LOUD_FRAMES = 5;           // 5개(0.15초) 미만이면 '아예 말하지 않음' → 서버에 보내지 않는다
+const SPEECH_END_PAUSE_MS = 1200;    // 말한 뒤 이만큼 조용하면 '말하기 완료'로 보고 바로 뒤집는다
+const SPEECH_MIN_FRAMES = 12;        // 단, 최소 0.36초는 말했을 때만(클릭음·기침 오작동 방지)
 const USE_SERVER_GRADING = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '')
     && !!(navigator.mediaDevices?.getUserMedia && typeof window !== 'undefined' && window.MediaRecorder && window.OfflineAudioContext);
 
@@ -148,7 +155,7 @@ function createPausableCountdown(totalSeconds, { onTick, onDone }) {
 // ---------- 안드로이드용: 녹음 → 서버 음성인식 채점 ----------
 // 녹음 조각(webm/opus)을 16kHz 모노 WAV로 바꾼다. OfflineAudioContext는 '디코딩/리샘플링 전용'
 // 오프라인 계산기라 스피커로 아무 소리도 내지 않는다(효과음과 무관).
-async function blobToWav(blob) {
+async function decodeMono(blob) {
     const decoder = new window.OfflineAudioContext(1, 1, 16000);
     const audio = await decoder.decodeAudioData(await blob.arrayBuffer());
     const length = audio.length;
@@ -157,12 +164,40 @@ async function blobToWav(blob) {
         const data = audio.getChannelData(c);
         for (let i = 0; i < length; i++) mono[i] += data[i] / audio.numberOfChannels;
     }
+    return { mono, sampleRate: audio.sampleRate };
+}
+
+/** 녹음에 목소리가 있는지, 마지막으로 말한 시점이 언제인지 파형 크기만으로 계산한다(서버 호출 없음). */
+export function analyzeVoice(mono, sampleRate) {
+    const size = Math.round(sampleRate * 0.03);
+    const levels = [];
+    for (let start = 0; start + size <= mono.length; start += size) {
+        let sum = 0;
+        for (let i = start; i < start + size; i++) sum += mono[i] * mono[i];
+        levels.push(Math.sqrt(sum / size));
+    }
+    // 순간적인 '톡' 소리에 끌려가지 않게 최댓값 대신 6번째로 큰 프레임을 기준으로 삼는다.
+    const peak = [...levels].sort((a, b) => b - a)[5] || 0;
+    const threshold = Math.max(SILENCE_RMS, peak * 0.12);
+    let voiced = 0;
+    let lastVoiced = -1;
+    levels.forEach((level, i) => { if (level > threshold) { voiced += 1; lastVoiced = i; } });
+    return {
+        silent: levels.filter((level) => level > SILENCE_RMS).length < MIN_LOUD_FRAMES,
+        voicedFrames: voiced,
+        speechEndMs: (lastVoiced + 1) * 30,
+        durationMs: Math.round((mono.length / sampleRate) * 1000),
+    };
+}
+
+function encodeWav({ mono, sampleRate }) {
+    const length = mono.length;
     const buffer = new ArrayBuffer(44 + length * 2);
     const view = new DataView(buffer);
     const writeText = (offset, text) => { for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i)); };
     writeText(0, 'RIFF'); view.setUint32(4, 36 + length * 2, true); writeText(8, 'WAVE');
     writeText(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
-    view.setUint32(24, audio.sampleRate, true); view.setUint32(28, audio.sampleRate * 2, true);
+    view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
     view.setUint16(32, 2, true); view.setUint16(34, 16, true);
     writeText(36, 'data'); view.setUint32(40, length * 2, true);
     for (let i = 0; i < length; i++) {
@@ -180,26 +215,31 @@ function createServerGrader({ onDenied, onUnsupported }) {
     function throttled() {
         const now = Date.now();
         while (sentAt.length && now - sentAt[0] > 60_000) sentAt.shift();
-        return sentAt.length >= MAX_TRANSCRIBE_PER_MIN;
+        return sentAt.length >= MAX_CHECKPOINT_PER_MIN;
     }
-    async function transcribe(chunks, mimeType) {
-        const blob = new Blob(chunks, { type: mimeType || 'audio/webm' });
-        if (blob.size < 1500) return ''; // 거의 빈 녹음
-        const wav = await blobToWav(blob);
+    async function readClip(c) {
+        const pcm = await decodeMono(new Blob(c.chunks.slice(), { type: c.recorder.mimeType || 'audio/webm' }));
+        return { pcm, ...analyzeVoice(pcm.mono, pcm.sampleRate) };
+    }
+    async function transcribe(pcm) {
         sentAt.push(Date.now());
         const response = await fetch(TRANSCRIBE_ENDPOINT, {
-            method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav, cache: 'no-store',
-            signal: AbortSignal.timeout(15_000),
+            method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: encodeWav(pcm), cache: 'no-store',
+            signal: AbortSignal.timeout(TRANSCRIBE_TIMEOUT_MS),
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
         return typeof result.transcript === 'string' ? result.transcript.trim() : '';
     }
+    function stopTimers(c) {
+        c.timers.forEach(clearTimeout);
+        clearInterval(c.poll);
+    }
     function endCard() {
         const c = card;
         if (!c) return;
         c.done = true;
-        c.timers.forEach(clearTimeout);
+        stopTimers(c);
         if (c.recorder && c.recorder.state !== 'inactive') { try { c.recorder.stop(); } catch { /* ignore */ } }
         card = null;
     }
@@ -216,10 +256,11 @@ function createServerGrader({ onDenied, onUnsupported }) {
         },
         get ready() { return streamPromise || Promise.resolve(null); },
         mark() {},
-        /** 카드 한 장의 녹음을 시작하고, 중간 시점마다 지금까지의 녹음을 채점한다. */
-        beginCard(onHeard) {
+        /** 카드 한 장의 녹음을 시작하고, 중간 시점마다 지금까지의 녹음을 채점한다.
+         *  onHeard(text, ms): 중간 채점 결과 · onSpeechEnd(): 말하기를 마친 것으로 판단 · isCorrect(text): 정답 판정 */
+        beginCard({ onHeard, onSpeechEnd, isCorrect }) {
             endCard();
-            const c = { chunks: [], recorder: null, timers: [], done: false, busy: null };
+            const c = { chunks: [], recorder: null, timers: [], poll: null, done: false, finishing: false, busy: false, last: null, isCorrect };
             card = c;
             (async () => {
                 const s = await streamPromise;
@@ -230,31 +271,63 @@ function createServerGrader({ onDenied, onUnsupported }) {
                 recorder.ondataavailable = (event) => { if (event.data?.size) c.chunks.push(event.data); };
                 recorder.start(250);
                 for (const at of CHECKPOINTS_MS) {
-                    c.timers.push(setTimeout(() => {
+                    c.timers.push(setTimeout(async () => {
                         if (c.done || c.busy || throttled()) return;
-                        c.busy = transcribe(c.chunks.slice(), recorder.mimeType)
-                            .then((text) => { if (!c.done && text) onHeard(text, at); })
-                            .catch(() => { /* 중간 채점 실패는 무시 — 마지막 채점에서 다시 본다 */ })
-                            .finally(() => { c.busy = null; });
+                        c.busy = true;
+                        try {
+                            const clip = await readClip(c);
+                            if (c.done || c.finishing || clip.silent) return; // 아직 말하지 않았으면 보내지 않는다
+                            const promise = transcribe(clip.pcm).catch(() => null);
+                            c.last = { at, coveredMs: clip.durationMs, promise };
+                            const text = await promise;
+                            if (!c.done && !c.finishing && text) onHeard(text, at);
+                        } catch { /* 중간 채점 실패는 무시 — 마지막 채점에서 다시 본다 */ } finally { c.busy = false; }
                     }, at));
                 }
+                // 말을 마쳤는지 파형으로만 확인한다(서버 호출 없음).
+                let reading = false;
+                c.poll = setInterval(async () => {
+                    if (reading || c.done || c.finishing) return;
+                    reading = true;
+                    try {
+                        const clip = await readClip(c);
+                        if (c.done || c.finishing || clip.silent || clip.voicedFrames < SPEECH_MIN_FRAMES) return;
+                        if (clip.durationMs - clip.speechEndMs >= SPEECH_END_PAUSE_MS) onSpeechEnd();
+                    } catch { /* 조각이 덜 모여 해석이 안 되면 다음 차례에 다시 본다 */ } finally { reading = false; }
+                }, 300);
             })();
         },
-        /** 5초가 끝났을 때: 녹음을 멈추고 전체를 채점한다. 글자(빈 문자열 포함) 또는 서버 오류면 null. */
+        /** 앞면이 끝났을 때: 녹음을 멈추고 채점한다.
+         *  { text, atMs } | { silent: true }(말하지 않음, 서버 호출 없음) | { error: true } */
         async finishCard() {
             const c = card;
-            if (!c || c.done) return '';
-            c.timers.forEach(clearTimeout);
+            if (!c || c.done) return { silent: true };
+            c.finishing = true;
+            stopTimers(c);
             const recorder = c.recorder;
-            if (!recorder) return '';
+            if (!recorder) return { silent: true };
             await new Promise((resolve) => {
                 if (recorder.state === 'inactive') { resolve(); return; }
                 recorder.addEventListener('stop', resolve, { once: true });
                 try { recorder.stop(); } catch { resolve(); }
             });
-            if (c.busy) await c.busy;
-            if (c.done) return '';
-            try { return await transcribe(c.chunks, recorder.mimeType); } catch { return null; }
+            if (c.done || !c.chunks.length) return { silent: true };
+            let clip;
+            try { clip = await readClip(c); } catch { return { error: true }; }
+            if (c.done || clip.silent) return { silent: true };
+            const atMs = Math.min(clip.speechEndMs, ROUND_SECONDS * 1000);
+            const { last } = c;
+            // 중간 채점에 이미 말한 내용이 전부 들어 있었다면 그 결과를 그대로 쓴다(같은 음성을 또 보내지 않음).
+            if (last && last.coveredMs >= clip.speechEndMs + 150) {
+                const text = await last.promise;
+                if (text !== null) return { text, atMs };
+                if (c.done) return { silent: true };
+            }
+            const final = transcribe(clip.pcm).then((text) => ({ text, atMs }), () => ({ error: true }));
+            if (!last) return final;
+            // 아직 오는 중인 중간 채점이 먼저 정답으로 돌아오면 마지막 채점을 기다리지 않는다.
+            const early = last.promise.then((text) => (text && c.isCorrect(text) ? { text, atMs: last.at } : final));
+            return Promise.race([early, final]);
         },
         endCard,
         stop() {
@@ -669,16 +742,29 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
         let cancelled = false;
         let riseHandle = null;
         let exitHandle = null;
+        let pendingHandle = null;  // '채점 중…' 표시 예약
+        let judgedAt = 0;          // 판정(PASS/TRY AGAIN)이 나온 시각. 0이면 아직 채점 중
+        let passed = false;
+        let reviewDone = false;    // 해설 3초가 끝났는지
+        let pendingRound = false;  // 먼저 뒤집고 나중에 판정하는 카드인지(안드로이드)
+        const stamp = wrap.querySelector('#sq-card-stamp');
 
+        // 바로 판정까지 나는 경우(정답 인식·데스크톱 시간 초과·직접 확인): 뒤집기와 판정을 한 번에.
         function settle(success, elapsedMs) {
             if (settled || cancelled) return;
-            settled = true;
-            if (roundCtx) roundCtx.settled = true;
-            clearTimer();
-            els.mic.hidden = true; // 인식 세션은 끄지 않는다(끄고 켤 때마다 안드로이드 시스템 '딩')
-            grader?.endCard?.();   // 안드로이드(서버 채점): 이 카드 녹음만 멈춘다(마이크 스트림은 유지)
             // 서버 채점은 '몇 초까지의 녹음에서 맞았는지'를 반응 시간으로 쓴다(네트워크 지연 제외).
             const elapsed = elapsedMs ?? (Date.now() - timerStart);
+            grader?.endCard?.();   // 안드로이드(서버 채점): 이 카드 녹음만 멈춘다(마이크 스트림은 유지)
+            reveal();
+            judge(success, elapsed);
+        }
+
+        // 판정 반영: 점수·콤보·도장. 카드가 이미 뒤집힌 뒤에 늦게 불릴 수도 있다(안드로이드 백그라운드 채점).
+        function judge(success, elapsed) {
+            if (judgedAt || cancelled) return;
+            judgedAt = Date.now();
+            passed = success;
+            clearTimeout(pendingHandle);
             if (!isReview) {
                 const key = card.pattern.id;
                 const attempts = state.attempts.get(key) || 0;
@@ -697,13 +783,9 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
                 updateProgressBar();
                 if (success) popScore();
             }
-            wrap.classList.remove('sq-card--urgent');
             if (success) burstParticles(wrap);
-
-            wrap.classList.add('sq-card--flipped');
             const heard = wrap.querySelector('#sq-card-heard');
             if (heard) heard.textContent = state.lastHeard ? `내가 말한 내용: "${state.lastHeard}"` : '';
-            const stamp = wrap.querySelector('#sq-card-stamp');
             stamp.hidden = false;
             stamp.textContent = success ? 'PASS!' : 'TRY AGAIN';
             stamp.className = `sq-card-stamp ${success ? 'sq-stamp-pass' : 'sq-stamp-retry'}`;
@@ -711,6 +793,17 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
             stamp.disabled = success;
             stamp.setAttribute('aria-label', success ? '통과' : '다시 뒤집어 이 카드 재도전');
             stamp.onclick = success ? null : retryThisCard;
+            if (reviewDone) leaveWhenReady(VERDICT_MIN_MS); // 해설 시간이 먼저 끝나 판정을 기다리던 중이었다
+        }
+
+        // 채점 결과와 상관없이 카드를 뒤집어 해설을 보여준다.
+        function reveal() {
+            settled = true;
+            if (roundCtx) roundCtx.settled = true;
+            clearTimer();
+            els.mic.hidden = true; // 인식 세션은 끄지 않는다(끄고 켤 때마다 안드로이드 시스템 '딩')
+            wrap.classList.remove('sq-card--urgent');
+            wrap.classList.add('sq-card--flipped');
 
             // 뒷면(정답/설명) 리뷰 구간 — 앞면의 돌출형 카운트다운 대신 작고 차분한
             // "Ns" 표시 + 일시정지/계속 + 다시 뒤집기 버튼만 둔다. 일시정지 중엔 카운트가 멈춰서 유지된다.
@@ -727,21 +820,9 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
                     els.reviewCountdown.hidden = true;
                     els.pauseBtn.hidden = true;
                     els.pauseBtn.onclick = null;
-                    els.retryBtn.hidden = true;
-                    wrap.classList.add(success ? 'sq-card--exit-success' : 'sq-card--exit-retry');
-                    exitHandle = setTimeout(() => {
-                        exitHandle = null;
-                        if (cancelled) return;
-                        if (!success && !isReview) state.deck.push(card); // 다시 덱 맨 아래로
-                        if (!isReview) state.history.push(card);          // PREV로 불러올 수 있게 기록
-                        if (isReview) state.deck.splice(state.index, 1);  // 복습 카드는 덱에서 빠진다
-                        else state.index += 1;
-                        // PASS/TRY AGAIN으로 카드가 실제로 퇴장하는 이 시점에도 배지를 한 번 더
-                        // 직접 갱신한다 — 다음 drawNextCard()의 renderDeck() 호출을 기다리지 않고
-                        // 바로 지금 숫자가 줄어든 걸 보여준다.
-                        updateDeckBadge(state.deck.length - state.index);
-                        drawNextCard();
-                    }, 420);
+                    reviewDone = true;
+                    // 판정이 아직이면 judge()가 이어서 넘긴다 — 해설은 그대로 보이고 '채점 중…'만 남는다.
+                    if (judgedAt) leaveWhenReady(Math.max(0, pendingRound ? VERDICT_MIN_MS - (Date.now() - judgedAt) : 0));
                 },
             });
             // close()가 끊어서 멈출 수 있도록 세션 변수에 기록해 둔다 — 그렇지 않으면
@@ -758,6 +839,30 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
                 }
             };
             review.start();
+        }
+
+        function leaveWhenReady(delayMs) {
+            if (delayMs > 0) { exitHandle = setTimeout(leave, delayMs); return; }
+            leave();
+        }
+        function leave() {
+            exitHandle = null;
+            if (cancelled) return;
+            els.retryBtn.hidden = true;
+            wrap.classList.add(passed ? 'sq-card--exit-success' : 'sq-card--exit-retry');
+            exitHandle = setTimeout(() => {
+                exitHandle = null;
+                if (cancelled) return;
+                if (!passed && !isReview) state.deck.push(card); // 다시 덱 맨 아래로
+                if (!isReview) state.history.push(card);          // PREV로 불러올 수 있게 기록
+                if (isReview) state.deck.splice(state.index, 1);  // 복습 카드는 덱에서 빠진다
+                else state.index += 1;
+                // PASS/TRY AGAIN으로 카드가 실제로 퇴장하는 이 시점에도 배지를 한 번 더
+                // 직접 갱신한다 — 다음 drawNextCard()의 renderDeck() 호출을 기다리지 않고
+                // 바로 지금 숫자가 줄어든 걸 보여준다.
+                updateDeckBadge(state.deck.length - state.index);
+                drawNextCard();
+            }, 420);
         }
 
         // TRY AGAIN(다시 뒤집기): 다음 카드로 넘기지 않고, 이 카드를 시작 전 상태로 되돌린 뒤
@@ -781,8 +886,13 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
             settle,
             settled: false,
             cancel() {
+                // 해설을 이미 봤는데 판정 전에 다시 풀거나 나가면 '한 번에 성공'으로는 치지 않는다.
+                if (pendingRound && !judgedAt && !isReview) {
+                    state.attempts.set(card.pattern.id, (state.attempts.get(card.pattern.id) || 0) + 1);
+                }
                 cancelled = true;
                 settled = true;
+                clearTimeout(pendingHandle);
                 grader?.endCard?.();
                 if (riseHandle) clearTimeout(riseHandle);
                 if (exitHandle) clearTimeout(exitHandle);
@@ -794,11 +904,15 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
             if (settled || cancelled) return;
             els.mic.hidden = false;
             if (grader?.server) {
-                grader.beginCard((text, atMs) => {
-                    if (settled || cancelled) return;
-                    state.lastHeard = text;
-                    els.transcript.textContent = text;
-                    if (gradeAnswer(text, card)) settle(true, atMs);
+                grader.beginCard({
+                    isCorrect: (text) => gradeAnswer(text, card),
+                    onHeard: (text, atMs) => {
+                        if (settled || cancelled) return;
+                        state.lastHeard = text;
+                        els.transcript.textContent = text;
+                        if (gradeAnswer(text, card)) settle(true, atMs);
+                    },
+                    onSpeechEnd: finishServerRound,
                 });
                 startRoundTimer(finishServerRound);
                 return;
@@ -808,25 +922,36 @@ export function createSpeakingQuiz(root, { onComplete } = {}) {
             startRoundTimer(() => settle(false));
         }, RISE_DELAY_MS);
 
-        // 안드로이드(서버 채점): 5초가 끝나면 전체 녹음을 한 번 더 채점한 뒤 뒤집는다.
+        // 안드로이드(서버 채점): 5초가 끝나거나 말을 마치면 카드를 '먼저' 뒤집고, 채점은 뒤에서 마저 한다.
         async function finishServerRound() {
             if (settled || cancelled) return;
-            els.mic.hidden = true;
-            els.transcript.textContent = '채점 중…';
-            const text = await grader.finishCard();
-            if (settled || cancelled) return;
-            if (text === null) {
+            pendingRound = true;
+            reveal();
+            els.transcript.textContent = '';
+            // 무음이면 0.1초 안팎에 판정이 나므로, 조금 기다려 봐도 결과가 없을 때만 '채점 중…'을 띄운다.
+            pendingHandle = setTimeout(() => {
+                stamp.hidden = false;
+                stamp.disabled = true;
+                stamp.textContent = '채점 중…';
+                stamp.className = 'sq-card-stamp sq-stamp-pending';
+                stamp.setAttribute('aria-label', '채점 중');
+            }, 200);
+            const result = await grader.finishCard();
+            if (cancelled || judgedAt) return;
+            if (result.error) {
                 els.manualBtn.hidden = false;
                 els.transcript.textContent = '채점 서버에 연결하지 못했어요 — 아래 버튼으로 직접 확인할 수도 있어요.';
-                settle(false, ROUND_SECONDS * 1000);
+                judge(false, ROUND_SECONDS * 1000);
                 return;
             }
+            const text = result.text || '';
             state.lastHeard = text;
-            els.transcript.textContent = text;
-            settle(!!text && gradeAnswer(text, card), ROUND_SECONDS * 1000);
+            els.transcript.textContent = result.silent ? '목소리가 들리지 않았어요' : text;
+            judge(!!text && gradeAnswer(text, card), result.atMs ?? ROUND_SECONDS * 1000);
         }
 
-        els.manualBtn.onclick = () => settle(true);
+        // 채점 중에 누르면 그 자리에서 판정을 확정한다.
+        els.manualBtn.onclick = () => { if (pendingRound) judge(true, ROUND_SECONDS * 1000); else settle(true); };
     }
 
     // ◀ PREV: 직전에 풀었던 카드를 "복습 카드"로 지금 자리에 끼워 넣어 앞면부터 다시 푼다.

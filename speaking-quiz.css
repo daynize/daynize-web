@@ -897,6 +897,23 @@
 /* 도장이 <button>이 되면서 기본 버튼 모양을 지운다. TRY AGAIN 도장은 누를 수 있다는 걸 보여준다. */
 .sq-card-stamp { font-family: inherit; cursor: default; }
 .sq-card-stamp[hidden] { display: none; }
+/* 카드를 먼저 뒤집고 서버 채점을 기다리는 동안의 작은 표시(PASS/TRY AGAIN 도장 자리) */
+.sq-stamp-pending {
+    padding: 5px 12px;
+    border-width: 1px;
+    border-radius: 999px;
+    color: #59635D;
+    background: rgba(255, 255, 255, .92);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0;
+    transform: none;
+    animation: sq-pending-pulse 1.2s ease-in-out infinite;
+}
+@keyframes sq-pending-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .55; }
+}
 .sq-stamp-retry:not(:disabled) { cursor: pointer; }
 .sq-stamp-retry:not(:disabled):active { transform: rotate(-8deg) scale(.92); }
 
