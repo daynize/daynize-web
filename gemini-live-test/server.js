@@ -37,7 +37,7 @@ function createRelayServer(options = {}) {
         throw new TypeError('GEMINI_MODEL must be a model ID with at most one models/ prefix.');
     }
     const model = rawModel.startsWith('models/') ? rawModel : `models/${rawModel}`;
-    const rawTranscriptionModel = options.transcriptionModel ?? process.env.GEMINI_TRANSCRIPTION_MODEL ?? 'gemini-3.8-flash';
+    const rawTranscriptionModel = options.transcriptionModel ?? process.env.GEMINI_TRANSCRIPTION_MODEL ?? 'gemini-3.1-flash-lite'; // 3.8-flash는 사고(thinking) 때문에 30초 넘게 걸려 502가 났다
     if (typeof rawTranscriptionModel !== 'string' || !/^(models\/)?[A-Za-z0-9][A-Za-z0-9._-]*$/.test(rawTranscriptionModel)) {
         throw new TypeError('GEMINI_TRANSCRIPTION_MODEL must be a model ID with at most one models/ prefix.');
     }
@@ -477,6 +477,7 @@ function createRelayServer(options = {}) {
                     signal: AbortSignal.timeout(30_000)
                 });
                 if (!upstream.ok) {
+                    console.error(`[transcribe] ${transcriptionModel} HTTP ${upstream.status}`, (await upstream.text().catch(() => '')).slice(0, 300));
                     response.writeHead(502, { ...corsHeaders, 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' });
                     response.end(JSON.stringify({ error: '음성을 글자로 변환하지 못했습니다. 잠시 후 다시 시도해 주세요.' }));
                     return;
@@ -490,7 +491,8 @@ function createRelayServer(options = {}) {
                 }
                 response.writeHead(200, { ...corsHeaders, 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff' });
                 response.end(JSON.stringify({ transcript: transcript.slice(0, 10_000) }));
-            } catch {
+            } catch (error) {
+                console.error(`[transcribe] ${transcriptionModel} failed:`, error?.name || '', error?.message || error);
                 if (!response.headersSent) {
                     response.writeHead(502, { ...corsHeaders, 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' });
                     response.end(JSON.stringify({ error: '음성 인식 연결에 실패했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.' }));
