@@ -1,5 +1,5 @@
 // 수리·관리 영어 24개 동작 전용 미니 일러스트.
-import { INK, WOOD, STEEL, CREAM, YOLK, RED, WATER, S, T, line, stroke, shape, rect, circle, dot, at, drop, svg } from './lesson-icon-kit.mjs?v=33';
+import { INK, WOOD, STEEL, CREAM, YOLK, RED, WATER, S, T, line, stroke, shape, rect, circle, dot, at, drop, svg } from './lesson-icon-kit.mjs?v=34';
 
 const plank = (y = 30, h = 12) => rect(4, y, 40, h, 2, WOOD);
 const screwdriver = `${rect(-4, -20, 8, 14, 3)}${shape('M-1.500 -6h3v13h-3z', STEEL, T)}`;

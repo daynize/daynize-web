@@ -1,5 +1,5 @@
 // 말맛·뉘앙스 부사 24개 표현 전용 미니 일러스트.
-import { INK, WOOD, STEEL, CREAM, YOLK, RED, LEAF, WATER, SKIN, S, T, line, stroke, shape, rect, circle, dot, at, drop, svg } from './lesson-icon-kit.mjs?v=33';
+import { INK, WOOD, STEEL, CREAM, YOLK, RED, LEAF, WATER, SKIN, S, T, line, stroke, shape, rect, circle, dot, at, drop, svg } from './lesson-icon-kit.mjs?v=34';
 
 const HAIR = '#5A3B2A';
 const face = (mood = '', x = 24, y = 25, scale = 1) => at(x, y, 0, `${circle(0, 0, 15, SKIN)}${shape('M-15 -1c-2-19 32-19 30 0-3-3-5-6-6-8-6 3-15 3-18 0-1 3-3 6-6 8z', HAIR)}${mood}`, scale);

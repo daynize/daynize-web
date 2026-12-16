@@ -1,5 +1,5 @@
 // 감정·성격 영어 30개 표현 전용 미니 일러스트.
-import { INK, WOOD, STEEL, CREAM, YOLK, RED, LEAF, WATER, SKIN, S, T, line, stroke, shape, rect, circle, dot, at, drop, svg } from './lesson-icon-kit.mjs?v=33';
+import { INK, WOOD, STEEL, CREAM, YOLK, RED, LEAF, WATER, SKIN, S, T, line, stroke, shape, rect, circle, dot, at, drop, svg } from './lesson-icon-kit.mjs?v=34';
 
 const HAIR = '#5A3B2A';
 // 얼굴: 표정만 바꿔 쓴다.

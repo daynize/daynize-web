@@ -963,6 +963,20 @@ export const EXTRA_KO_MEANINGS = {
     waste: '낭비하다',
     prefer: '선호하다·더 좋아하다',
     sleep: '자다',
+    skip: '건너뛰다·빠지다',
+    step: '물러나다·발을 딛다',
+    mind: '꺼리다·신경 쓰다',
+    lend: '빌려주다',
+    spare: '내주다·아끼다',
+    fill: '채우다',
+    switch: '바꾸다·교환하다',
+    miss: '놓치다·그리워하다',
+    match: '맞추다·일치하다',
+    overlook: '간과하다·놓치다',
+    refund: '환불하다',
+    wrap: '포장하다·마무리하다',
+    touch: '만지다·건드리다',
+    reschedule: '일정을 다시 잡다',
 };
 
 // 자주 검색되는 외부 동사에도 내장 동사처럼 영어 완성어(c)와 그와 호응하는 한국어 구절(ck)을 붙인다.
@@ -1153,6 +1167,20 @@ export const EXTRA_EXAMPLES = {
     waste: ['time', '시간을 낭비하다'],
     prefer: ['tea', '차를 더 좋아하다'],
     sleep: ['well', '잘 자다'],
+    skip: ['the meeting', '회의를 건너뛰다'],
+    step: ['back', '뒤로 물러나다'],
+    mind: ['the noise', '소음을 신경 쓰다'],
+    lend: ['her some money', '그녀에게 돈을 빌려주다'],
+    spare: ['some time', '시간을 내주다'],
+    fill: ['the glass', '잔을 채우다'],
+    switch: ['seats', '자리를 바꾸다'],
+    miss: ['the bus', '버스를 놓치다'],
+    match: ['the colors', '색을 맞추다'],
+    overlook: ['the mistake', '실수를 간과하다'],
+    refund: ['the money', '돈을 환불하다'],
+    wrap: ['the gift', '선물을 포장하다'],
+    touch: ['the screen', '화면을 만지다'],
+    reschedule: ['the meeting', '회의 일정을 다시 잡다'],
 };
 
 // 사람이 주어가 될 수 없는 동사의 주어([한국어, 한국어 주격, 영어]). "He is raining / 그는 비가 오고 있어"를 막는다.

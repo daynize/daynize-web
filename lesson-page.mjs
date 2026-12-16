@@ -1,5 +1,5 @@
-// 수리·관리 영어, 증상·병원 영어 공용 화면 — 상태·손상 영어(damage-english)와 같은 구성·동작.
-import { createSpeakingQuiz, getGuestStars, saveGuestStars, normalizeForGrading } from './speaking-quiz.mjs?v=33';
+// 수리·관리, 증상·병원, 감정·성격, 부사, 상황 해결 기능 영어 공용 화면 — 상태·손상 영어(damage-english)와 같은 구성·동작.
+import { createSpeakingQuiz, getGuestStars, saveGuestStars, normalizeForGrading } from './speaking-quiz.mjs?v=34';
 
 function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -38,7 +38,11 @@ export function renderLesson({ key, title, groups, icons, heroArt }) {
                         <p class="de-ko">${escapeHtml(item.ko)}</p>
                         <p class="ke-example" lang="en">${escapeHtml(item.en)}
                             <button type="button" class="ke-speak ke-speak-sm" data-say="${escapeHtml(item.en)}" aria-label="예문 듣기">🔊</button>
-                        </p>
+                        </p>${item.en2 ? `
+                        <p class="de-ko">${escapeHtml(item.ko2)}</p>
+                        <p class="ke-example" lang="en">${escapeHtml(item.en2)}
+                            <button type="button" class="ke-speak ke-speak-sm" data-say="${escapeHtml(item.en2)}" aria-label="두 번째 예문 듣기">🔊</button>
+                        </p>` : ''}
                         <a class="ke-more" href="${dictUrl(item.base)}"><span lang="en">${escapeHtml(item.base)}</span> 활용 보기 <span aria-hidden="true">→</span></a>
                     </li>`).join('')}
             </ul>
@@ -87,7 +91,7 @@ export function renderLesson({ key, title, groups, icons, heroArt }) {
         nuanceLabel: '뜻 차이',
         grammarTag: group.title,
         corePhrase: item.fuzzy ? normalizeForGrading(item.en) : item.w,
-        coreChunk: item.w, // 'installed'에도 'install'이 들어 있어 예문이 과거형이어도 원형·과거형 모두 정답
+        coreChunk: item.chunk || item.w, // 'installed'에도 'install'이 들어 있어 예문이 과거형이어도 원형·과거형 모두 정답
     });
     let quiz = null;
     function startQuiz(id) {
