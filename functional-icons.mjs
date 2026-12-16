@@ -3,7 +3,7 @@ import { INK, WOOD, STEEL, CREAM, YOLK, RED, LEAF, WATER, SKIN, S, T, line, stro
 
 const C = 'currentColor';
 const HAIR = '#5A3B2A';
-const bubble = (x, y, w, h, fill = C, tail = 1) => `${shape(`M${x + 5} ${y}h${w - 10}c3 0 5 2 5 5v${h - 10}c0 3-2 5-5 5h-${w / 2 - 5}l${-6 * tail} 6v-6h-${w / 2 - 11 + (tail > 0 ? 0 : 0)}c-3 0-5-2-5-5v-${h - 10}c0-3 2-5 5-5z`, fill)}`;
+const bubble = (x, y, w, h, fill = C) => `${shape(`M${x + 5} ${y}h${w - 10}c3 0 5 2 5 5v${h - 10}c0 3-2 5-5 5h-${w / 2 - 5}l-6 6v-6h${11 - w / 2}c-3 0-5-2-5-5v-${h - 10}c0-3 2-5 5-5z`, fill)}`;
 const person = (x, y, s = 1, fill = C) => at(x, y, 0, `${shape('M-10 20c0-9 3-13 10-13s10 4 10 13z', fill)}${circle(0, 0, 7, SKIN)}${shape('M-7 -1c-1-10 15-10 14 0-3-1-5-2-6-4-2 2-5 4-8 4z', HAIR, T)}`, s);
 const hand = (x, y, r = 0, s = 1) => at(x, y, r, `${shape('M-18 -4h10v12h-10z')}${shape('M-8 -3c6-4 10-4 14-3h9c4 0 4 5 0 5H6c6 1 10 0 11 1 2 3-5 8-12 8H-8z', SKIN)}`, s);
 const palm = (x, y, s = 1) => at(x, y, 0, `${shape('M-8 18V2c0-4 4-4 4 0v-9c0-4 4-4 4 0v-2c0-4 4-4 4 0v3c0-4 4-4 4 0v13l3-4c2-2 5 0 3 3l-7 12z', SKIN)}${line('M-4 2v4M0 -7V5M4 -6V5', T)}`, s);
