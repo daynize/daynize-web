@@ -22,11 +22,12 @@ function mockGemini(outputs = {}, { delayMs = 0, status = 200, statuses = [] } =
         assert.match(url, /^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\/[^/]+:generateContent\?key=/);
         const body = JSON.parse(init.body);
         const word = /단어: "([^"]+)"/.exec(body.contents[0].parts[0].text)[1];
-        calls.push(word);
+        const ja = body.systemInstruction.parts[0].text.includes('일본인');
+        calls.push(ja ? `ja:${word}` : word);
         if (delayMs) await new Promise(resolve => setTimeout(resolve, delayMs));
         const current = statuses.length ? statuses.shift() : status;
         if (current !== 200) return new Response('upstream error', { status: current });
-        const output = outputs[word] ?? { is_verb: false, forms: [word], meaning_ko: '', example_en: '', example_ko: '' };
+        const output = (ja ? outputs[`ja:${word}`] : outputs[word]) ?? { is_verb: false, forms: [word], meaning_ko: '', example_en: '', example_ko: '' };
         const text = typeof output === 'string' ? output : JSON.stringify(output);
         return Response.json({ candidates: [{ content: { parts: [{ text }] } }] });
     };
@@ -106,7 +107,7 @@ test('잘못된 단어·언어·메서드는 AI를 부르지 않고 거절한다
         const response = await fetch(`${base}${LOOKUP}?word=${encodeURIComponent(word)}`);
         assert.equal(response.status, 400, `"${word}"는 거절되어야 한다`);
     }
-    assert.equal((await fetch(`${base}${LOOKUP}?word=emit&lang=ja`)).status, 400);
+    assert.equal((await fetch(`${base}${LOOKUP}?word=emit&lang=fr`)).status, 400);
     assert.equal((await fetch(`${base}${LOOKUP}?word=emit`, { method: 'POST' })).status, 405);
     assert.deepEqual(gemini.calls, []);
 });
@@ -202,4 +203,51 @@ test('사람이 주어가 될 수 없는 동사는 사이트와 같은 subject(�
     const occur = { is_verb: true, person_subject: false, forms: ['occur', 'occurs', 'occurred', 'occurred', 'occurring'], meaning_ko: '일어나다·발생하다', example_en: 'during the meeting', example_ko: '회의 중에 일어나다' };
     assert.deepEqual(validateGenerated('occur', occur).entry.subject, ['그것은', '그것이', 'It']);
     assert.equal(validateGenerated('emit', { ...EMIT, person_subject: true }).entry.subject, undefined);
+});
+
+const EMIT_JA = {
+    is_verb: true, person_subject: true,
+    forms: ['emit', 'emits', 'emitted', 'emitted', 'emitting'],
+    meaning_ja: '放出する·発する',
+    example_en: 'a strange sound',
+    example_ja: '変な音を出す'
+};
+
+test('일본판(lang=ja)은 일본어 사전형 뜻·예문으로 따로 만들고 따로 저장한다', async context => {
+    const gemini = mockGemini({ emit: EMIT, 'ja:emit': EMIT_JA });
+    const { base, store } = await withServer(context, { verbLookupFetchImpl: gemini.fetchImpl });
+    const ja = await (await fetch(`${base}${LOOKUP}?word=emit&lang=ja`)).json();
+    assert.deepEqual(ja, {
+        word: 'emit', lang: 'ja', isVerb: true, source: 'ai', status: 'auto',
+        entry: { b: 'emit', f: EMIT.forms, k: '放出する·発する', c: 'a strange sound', ck: '変な音を出す' }
+    });
+    const ko = await (await fetch(`${base}${LOOKUP}?word=emit`)).json();
+    assert.equal(ko.entry.k, '방출하다·내뿜다');
+    assert.equal((await (await fetch(`${base}${LOOKUP}?word=emit&lang=ja`)).json()).source, 'cache');
+    assert.deepEqual(gemini.calls, ['ja:emit', 'emit']);
+    assert.equal(store.getVerbLookup('emit', 'ja').entry.ck, '変な音を出す');
+});
+
+test('일본판 검사: 사전형이 아니거나 한국어가 섞이면 거절하고, 사람이 아닌 주어는 それは/それが', () => {
+    assert.ok(!validateGenerated('emit', EMIT_JA, 'ja').error);
+    assert.ok(validateGenerated('emit', { ...EMIT_JA, meaning_ja: '放出します' }, 'ja').error, 'ます형');
+    assert.ok(validateGenerated('emit', { ...EMIT_JA, meaning_ja: '放出' }, 'ja').error, '명사');
+    assert.ok(validateGenerated('emit', { ...EMIT_JA, meaning_ja: '방출하다' }, 'ja').error, '한국어');
+    assert.ok(validateGenerated('emit', { ...EMIT_JA, example_ja: '変な 音を 出す' }, 'ja').error, '공백');
+    assert.ok(validateGenerated('emit', EMIT_JA, 'ko').error, '한국판 필드가 없으면 거절');
+    assert.equal(validateGenerated('emit', { ...EMIT_JA, example_ja: '変な音を出す。' }, 'ja').entry.ck, '変な音を出す');
+    const occur = { ...EMIT_JA, person_subject: false, forms: ['occur', 'occurs', 'occurred', 'occurred', 'occurring'], meaning_ja: '起こる·発生する', example_en: 'during the meeting', example_ja: '会議中に起こる' };
+    assert.deepEqual(validateGenerated('occur', occur, 'ja').entry.subject, ['それは', 'それが', 'It']);
+});
+
+test('일본판 사이트 출처는 단어 조회에만 열리고, 다른 API에는 열리지 않는다', async context => {
+    const gemini = mockGemini({ 'ja:emit': EMIT_JA });
+    const { base } = await withServer(context, { verbLookupFetchImpl: gemini.fetchImpl, allowedOrigins: ['https://www.daynize.co.kr'] });
+    for (const origin of ['https://daynize.jp', 'https://www.daynize.jp']) {
+        const response = await fetch(`${base}${LOOKUP}?word=emit&lang=ja`, { headers: { Origin: origin } });
+        assert.equal(response.headers.get('access-control-allow-origin'), origin);
+    }
+    const lessonPreflight = await fetch(`${base}/api/lessons/basic-01/view`, { method: 'OPTIONS', headers: { Origin: 'https://www.daynize.jp' } });
+    assert.equal(lessonPreflight.status, 403);
+    assert.equal(lessonPreflight.headers.get('access-control-allow-origin'), null);
 });
