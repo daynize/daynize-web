@@ -1,6 +1,6 @@
 import {
     ALL_ENTRIES, PATTERNS, PATTERN_GROUPS,
-    isFree, buildSentence, buildExternalEntry, readDictionaryMeanings,
+    isFree, buildSentence, buildExternalEntry, readDictionaryMeanings, EXTRA_KO_MEANINGS,
 } from './verb-dictionary-data.mjs?v=34';
 import { getAccessState, requireActionAccess } from './auth-paywall-guard.js';
 import { createSpeakingQuiz, getGuestStars, saveGuestStars, checkQuizAccess } from './speaking-quiz.mjs?v=34';
@@ -229,6 +229,28 @@ export function normalizeKoreanVerb(raw) {
     return text;
 }
 
+// ---------- 백엔드 단어 조회(AI로 한 번 만들어 DB에 저장된 결과) ----------
+// 207개 밖 동사는 백엔드가 5형태·한국어 뜻·예문을 한 번 만들어 저장해 두고 돌려준다.
+// 처음 보는 단어는 AI 생성에 몇 초 걸리므로 외부 사전보다 넉넉히 기다린다. 실패하면 null —
+// 그때는 예전 방식(무료 번역기 + 규칙 변화)으로 처리한다.
+const BACKEND_LOOKUP_TIMEOUT_MS = 12000;
+async function fetchBackendVerb(word) {
+    try {
+        const url = `${SPEAKING_API_BASE}/api/verb-dictionary/lookup?word=${encodeURIComponent(word)}`;
+        const response = await fetch(url, { signal: AbortSignal.timeout(BACKEND_LOOKUP_TIMEOUT_MS) });
+        if (!response.ok) return null;
+        const data = await response.json();
+        if (typeof data?.isVerb !== 'boolean') return null;
+        if (!data.isVerb) return { isVerb: false, entry: null };
+        const entry = data.entry;
+        const valid = entry && entry.b === word && Array.isArray(entry.f) && entry.f.length === 5
+            && typeof entry.k === 'string' && /다$/.test(entry.k.split('·')[0]);
+        return valid ? { isVerb: true, entry } : null;
+    } catch {
+        return null;
+    }
+}
+
 async function fetchKoreanVerbMeaning(word) {
     try {
         const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(`to ${word}`)}&langpair=en|ko`;
@@ -313,22 +335,34 @@ async function handleSearchSubmit(rawQuery) {
         renderStep2Message('영어 단어를 입력해 주세요. (예: contemplate, 도착 대신 arrive)');
         return;
     }
-    const word = (localMatch ? localMatch.b : query).toLowerCase();
+    const word = (localMatch ? localMatch.b : query).toLowerCase().replace(/\s+/g, ' ');
     renderStep2Loading();
-    const [dictEntries, translated] = await Promise.all([
+    // 사람이 다듬은 데이터(207개 + 뜻을 손본 단어)가 있으면 그것을 쓰고, 없을 때만 백엔드에 묻는다.
+    const curated = !!localMatch || Object.hasOwn(EXTRA_KO_MEANINGS, word);
+    const [dictEntries, backend] = await Promise.all([
         fetchDictionaryEntries(word),
-        localMatch ? Promise.resolve(null) : fetchKoreanVerbMeaning(word),
+        curated ? Promise.resolve(null) : fetchBackendVerb(word),
     ]);
     if (searchId !== latestSearchId) return;
     const dictEntry = dictEntries?.[0]; // 발음은 지금까지처럼 첫 항목 것을 쓴다
-    if (!localMatch && !dictEntry) {
+    // 외부 사전에 없어도 백엔드가 동사로 확인했다면 보여 준다(발음만 빠진다).
+    if (!localMatch && !dictEntry && !backend?.isVerb) {
         renderStep2Message('사전에서 해당 단어를 찾지 못했습니다. 영어 철자를 다시 확인해 주세요.');
         currentEntry = null;
         return;
     }
-    const koreanMeaning = localMatch ? localMatch.k : translated;
-    const entry = localMatch || buildExternalEntry(word, koreanMeaning);
-    const { isVerb, englishDef } = readDictionaryMeanings(word, dictEntries);
+    let entry = localMatch;
+    if (!entry && backend?.entry) entry = backend.entry;
+    if (!entry) {
+        // 백엔드를 쓸 수 없을 때의 예전 방식: 무료 번역기 + 규칙 변화.
+        const translated = curated ? null : await fetchKoreanVerbMeaning(word);
+        if (searchId !== latestSearchId) return;
+        entry = buildExternalEntry(word, translated);
+    }
+    const dictionaryMeanings = readDictionaryMeanings(word, dictEntries);
+    const englishDef = dictionaryMeanings.englishDef;
+    // 동사 여부: 내장 데이터 > 백엔드 판정 > 외부 사전 판정 순으로 믿는다.
+    const isVerb = localMatch ? true : (backend ? backend.isVerb : dictionaryMeanings.isVerb);
     const phoneticText = dictEntry?.phonetic || dictEntry?.phonetics?.find((p) => p.text)?.text || '';
     const audioUrl = dictEntry?.phonetics?.find((p) => p.audio)?.audio || '';
     const shownMeaning = isVerb ? entry.k : await fetchKoreanWordMeaning(word);

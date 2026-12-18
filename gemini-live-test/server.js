@@ -8,6 +8,7 @@ const { createAuthApi } = require('./auth-api');
 const { createAdminGateApi } = require('./admin-gate-api');
 const { createAdminDraftApi } = require('./admin-draft-api');
 const { createLessonViewApi } = require('./lesson-view-api');
+const { createVerbLookupApi } = require('./verb-lookup-api');
 const { createSpeakingCompleteApi } = require('./speaking-complete-api');
 const { createStore } = require('./store');
 const { createCookieCodec, readSession } = require('./session-cookie');
@@ -216,6 +217,21 @@ function createRelayServer(options = {}) {
         getSession: request => readSession(request, cookieCodec),
         onView: ({ userKey, lessonId, at }) => store?.recordLessonView(userKey, lessonId, at)
     });
+    // 동사활용사전: 내장 207개 밖 동사를 AI로 한 번 만들어 DB(verb_lookups)에 저장해 두고 재사용한다.
+    // 로그인 없이 누구나 조회할 수 있고, AI 생성(처음 보는 단어)만 접속자별·하루 전체 횟수를 제한한다.
+    const verbLookupApi = createVerbLookupApi({
+        apiKey,
+        model: options.verbLookupModel,
+        allowedOrigins: trustedOrigins,
+        fetchImpl: options.verbLookupFetchImpl ?? fetchImpl,
+        trustProxyHeaders: options.trustProxyHeaders,
+        perClientGenerationsPerHour: options.verbLookupPerClientPerHour,
+        dailyGenerationLimit: options.verbLookupDailyLimit,
+        retryDelayMs: options.verbLookupRetryDelayMs,
+        getCached: (word, lang) => store?.getVerbLookup(word, lang) ?? null,
+        saveGenerated: record => store?.saveVerbLookup(record),
+        recordHit: (word, lang, at) => store?.recordVerbLookupHit(word, lang, at)
+    });
     // 동사활용사전 '3초 순발력 스피킹 퀴즈' 결과(별점). 새 테이블 없이 기존 study_data
     // 범용 키-값 저장소를 'speaking.<verb>' 키로 재사용한다 — 강의 진도와 같은 경로.
     const speakingCompleteApi = createSpeakingCompleteApi({
@@ -383,6 +399,14 @@ function createRelayServer(options = {}) {
             if (await lessonViewApi.handle(request, response, pathname)) return;
         } catch (error) {
             console.error('[lesson-view] handler failure', error);
+            if (!response.headersSent) response.writeHead(500, { 'Cache-Control': 'no-store' });
+            response.end();
+            return;
+        }
+        try {
+            if (await verbLookupApi.handle(request, response, pathname)) return;
+        } catch (error) {
+            console.error('[verb-lookup] handler failure', error);
             if (!response.headersSent) response.writeHead(500, { 'Cache-Control': 'no-store' });
             response.end();
             return;

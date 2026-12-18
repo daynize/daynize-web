@@ -54,6 +54,20 @@ CREATE TABLE IF NOT EXISTS user_lesson_views (
     viewed_at INTEGER NOT NULL,
     PRIMARY KEY (user_key, lesson_id)
 );
+-- 동사활용사전: 내장 207개 밖 동사를 AI로 한 번 만들어 둔 결과(동사가 아니라는 판정도 저장한다).
+-- status: 'auto'(AI가 만들고 검사만 통과) / 'reviewed'(관리자가 확인·수정). payload는 { b, f, k, c, ck } JSON.
+CREATE TABLE IF NOT EXISTS verb_lookups (
+    word TEXT NOT NULL,
+    lang TEXT NOT NULL,
+    is_verb INTEGER NOT NULL,
+    payload TEXT,
+    status TEXT NOT NULL DEFAULT 'auto',
+    model TEXT,
+    created_at INTEGER NOT NULL,
+    hits INTEGER NOT NULL DEFAULT 0,
+    last_hit_at INTEGER,
+    PRIMARY KEY (word, lang)
+);
 `;
 
 function createStore({ path = ':memory:' } = {}) {
@@ -124,7 +138,12 @@ function createStore({ path = ':memory:' } = {}) {
             ON CONFLICT(receipt_email) DO UPDATE SET session_email = excluded.session_email, created_at = excluded.created_at`),
         emailLinkByReceipt: db.prepare('SELECT session_email FROM email_links WHERE receipt_email = ?'),
         insertLessonView: db.prepare('INSERT OR IGNORE INTO user_lesson_views (user_key, lesson_id, viewed_at) VALUES (?, ?, ?)'),
-        lessonViewsByUser: db.prepare('SELECT lesson_id FROM user_lesson_views WHERE user_key = ?')
+        lessonViewsByUser: db.prepare('SELECT lesson_id FROM user_lesson_views WHERE user_key = ?'),
+        verbLookup: db.prepare('SELECT is_verb, payload, status FROM verb_lookups WHERE word = ? AND lang = ?'),
+        // 관리자가 고친('reviewed') 값을 AI 결과가 덮어쓰지 않게, 이미 있으면 그대로 둔다.
+        insertVerbLookup: db.prepare(`INSERT OR IGNORE INTO verb_lookups (word, lang, is_verb, payload, status, model, created_at)
+            VALUES (?, ?, ?, ?, 'auto', ?, ?)`),
+        hitVerbLookup: db.prepare('UPDATE verb_lookups SET hits = hits + 1, last_hit_at = ? WHERE word = ? AND lang = ?')
     };
 
     return {
@@ -272,6 +291,20 @@ function createStore({ path = ':memory:' } = {}) {
         recordPaymentNotification: (paymentId, at = Date.now()) => {
             if (!paymentId) return false;
             return statements.recordNotification.run(String(paymentId), at).changes === 1;
+        },
+        getVerbLookup: (word, lang = 'ko') => {
+            const row = statements.verbLookup.get(String(word), String(lang));
+            if (!row) return null;
+            let entry = null;
+            try { entry = row.payload ? JSON.parse(row.payload) : null; } catch { return null; }
+            return { isVerb: row.is_verb === 1, entry, status: row.status };
+        },
+        saveVerbLookup: ({ word, lang = 'ko', isVerb, entry = null, model = null, at = Date.now() }) => {
+            if (!word) return false;
+            return statements.insertVerbLookup.run(String(word), String(lang), isVerb ? 1 : 0, entry ? JSON.stringify(entry) : null, model, at).changes === 1;
+        },
+        recordVerbLookupHit: (word, lang = 'ko', at = Date.now()) => {
+            statements.hitVerbLookup.run(at, String(word), String(lang));
         },
         close: () => db.close()
     };
