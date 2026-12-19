@@ -4513,6 +4513,7 @@
         import { trackRecentLesson as saveLessonContext, saveRecentLesson } from './gemini-live-test/lesson-context.mjs';
         import { checkIsPaidUser, rememberMembershipEmail, forgetMembershipEmail } from './membership-status.js';
         import { requireActionAccess } from './auth-paywall-guard.js';
+        import { toObjectKey, attachSignedVideo } from './media-url.js?v=1';
         (() => {
             const menuButton = document.querySelector('.menu-toggle');
             const navigation = document.querySelector('#main-nav');
@@ -4833,12 +4834,27 @@
             // 별도 로그인/결제 체크 없이 바로 연다.
             const onboardingDialog = document.querySelector('#onboarding-dialog');
             const onboardingVideo = document.querySelector('#onboarding-video');
+            let onboardingSigned = false;
             document.querySelector('[data-open-onboarding]')?.addEventListener('click', () => {
                 closeAccountDialogs();
                 onboardingDialog?.showModal();
                 if (onboardingVideo) {
-                    onboardingVideo.currentTime = 0;
-                    onboardingVideo.play().catch(() => {});
+                    // 버킷 공개 접근을 끈 뒤에도 보이도록 서명 URL로 바꿔 끼운다(로그인 불필요 영상).
+                    // 서명 API를 쓸 수 없으면 <source>의 기존 주소로 그대로 재생된다.
+                    if (!onboardingSigned) {
+                        onboardingSigned = true;
+                        const fallback = onboardingVideo.querySelector('source')?.src;
+                        attachSignedVideo(onboardingVideo, {
+                            key: toObjectKey(fallback),
+                            apiBase: authApiBase,
+                            fallbackUrl: fallback,
+                            playOnLoad: true,
+                            onFatalError: () => {}
+                        });
+                    } else {
+                        onboardingVideo.currentTime = 0;
+                        onboardingVideo.play().catch(() => {});
+                    }
                 }
             });
             const closeOnboarding = () => {
@@ -5256,16 +5272,33 @@
                 }
                 if (/\.mp4(?:$|[?#])/i.test(url.pathname + url.search + url.hash)) {
                     const video = document.createElement('video');
-                    video.src = url.href;
+                    // R2 영상은 공개 URL 대신 재생 시점에 받은 서명 URL을 연결한다(media-url.js).
+                    const objectKey = toObjectKey(url.href);
+                    if (!objectKey) video.src = url.href;
                     video.controls = true;
                     video.playsInline = true;
                     video.autoplay = true;
                     video.preload = 'auto';
                     if (selectedCategory?.categoryId === 'basic-course' && lesson.thumbnail) video.poster = lesson.thumbnail;
                     video.setAttribute('aria-label', lesson.title);
-                    video.addEventListener('error', () => {
+                    const showVideoError = () => {
                         videoFrame.replaceChildren(makeElement('div', 'video-placeholder', `영상을 불러오지 못했습니다. (${url.pathname})`));
-                    }, { once: true });
+                    };
+                    if (objectKey) {
+                        videoFrame.append(video);
+                        attachSignedVideo(video, {
+                            key: objectKey,
+                            apiBase: authApiBase,
+                            fallbackUrl: url.href,
+                            onAccessDenied: () => {
+                                videoDialog.close();
+                                void requireActionAccess();
+                            },
+                            onFatalError: showVideoError
+                        });
+                        return;
+                    }
+                    video.addEventListener('error', showVideoError, { once: true });
                     videoFrame.append(video);
                     return;
                 }

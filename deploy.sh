@@ -15,7 +15,7 @@ mkdir -p "$STAGE"
 # 그대로 적용되고 있었다(curl -I로 cache-control: max-age=14400 확인). AI 음성 위젯 버튼
 # 텍스트가 줄바꿈되는 버그를 세 번이나 고쳤는데도 계속 재발했던 근본 원인이 이거였다.
 for f in index.html favicon.ico "DAYNIZE LOGO ONLY.png" admin-gate.css admin-gate.js \
-         auth-paywall-guard.js membership-status.js exit-quiz.css exit-quiz.js \
+         auth-paywall-guard.js membership-status.js media-url.js exit-quiz.css exit-quiz.js \
          notes.css notes.js pop-article.css courses.json robots.txt sitemap.xml CNAME \
          _headers verb-dictionary.css verb-dictionary.js verb-dictionary-data.mjs \
          verb-dictionary.html verb-dictionary-page.css verb-dictionary-page.js \

@@ -10,6 +10,7 @@ const { createAdminDraftApi } = require('./admin-draft-api');
 const { createLessonViewApi } = require('./lesson-view-api');
 const { createVerbLookupApi } = require('./verb-lookup-api');
 const { createSpeakingCompleteApi } = require('./speaking-complete-api');
+const { createMediaApi } = require('./media-api');
 const { createStore } = require('./store');
 const { createCookieCodec, readSession } = require('./session-cookie');
 const { createLatencyTrace } = require('./latency-trace');
@@ -240,6 +241,19 @@ function createRelayServer(options = {}) {
         getStudyData: userKey => store?.getStudyData(userKey) ?? {},
         onComplete: ({ userKey, key, value, at }) => store?.saveStudyData(userKey, [[key, value]], at)
     });
+    // 강의 영상 R2 서명 URL. 결제/소셜로그인과 같은 세션 쿠키·같은 이용권 판정을 그대로 쓴다.
+    const mediaApi = createMediaApi({
+        allowedOrigins: trustedOrigins,
+        getSession: request => readSession(request, cookieCodec),
+        isAdmin: adminGateApi.isAdmin,
+        hasActiveSubscription,
+        r2AccountId: options.r2AccountId,
+        r2AccessKeyId: options.r2AccessKeyId,
+        r2SecretAccessKey: options.r2SecretAccessKey,
+        r2BucketName: options.r2BucketName,
+        ttlSeconds: options.mediaUrlTtlSeconds,
+        now: options.mediaNow
+    });
     const authApi = createAuthApi({
         kakaoClientId: options.kakaoClientId,
         kakaoClientSecret: options.kakaoClientSecret,
@@ -415,6 +429,14 @@ function createRelayServer(options = {}) {
             if (await speakingCompleteApi.handle(request, response, pathname)) return;
         } catch (error) {
             console.error('[speaking-complete] handler failure', error);
+            if (!response.headersSent) response.writeHead(500, { 'Cache-Control': 'no-store' });
+            response.end();
+            return;
+        }
+        try {
+            if (await mediaApi.handle(request, response, pathname)) return;
+        } catch (error) {
+            console.error('[media] handler failure', error);
             if (!response.headersSent) response.writeHead(500, { 'Cache-Control': 'no-store' });
             response.end();
             return;
