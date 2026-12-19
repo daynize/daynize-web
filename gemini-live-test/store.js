@@ -70,6 +70,12 @@ CREATE TABLE IF NOT EXISTS verb_lookups (
 );
 `;
 
+const SINGLE_PASS_MS = 30 * 24 * 60 * 60 * 1000; // 단건 결제 이용 기간: 30일
+// 실제로 돈이 결제된 부여(paid_at을 남긴다). manual-cli·pending-preapproval은 결제가 아니다.
+const PAID_SOURCES = new Set(['payment', 'subscription-payment', 'subscription-retry']);
+// expires_at이 없으면(NULL) 영구, 있으면 그 시각(UTC ms) 전까지만 이용할 수 있다.
+const notExpired = entitlement => entitlement.expires_at == null || Date.now() < Number(entitlement.expires_at);
+
 function createStore({ path = ':memory:' } = {}) {
     const db = new DatabaseSync(path);
     db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 3000;');
@@ -93,6 +99,11 @@ function createStore({ path = ':memory:' } = {}) {
     if (!entitlementColumns.has('past_due_since')) db.exec('ALTER TABLE entitlements ADD COLUMN past_due_since INTEGER');
     if (!entitlementColumns.has('retry_count')) db.exec('ALTER TABLE entitlements ADD COLUMN retry_count INTEGER NOT NULL DEFAULT 0');
     if (!entitlementColumns.has('last_retry_at')) db.exec('ALTER TABLE entitlements ADD COLUMN last_retry_at INTEGER');
+    // 이용 기간(UTC ms).
+    //   paid_at: 실제 결제가 확인된 마지막 시각. 관리자 부여·사전승인은 결제가 아니라서 남기지 않는다.
+    //   expires_at: 이 시각이 지나면 이용 권한이 없다. NULL이면 영구(관리자 부여·사전승인, 기존 회원).
+    if (!entitlementColumns.has('paid_at')) db.exec('ALTER TABLE entitlements ADD COLUMN paid_at INTEGER');
+    if (!entitlementColumns.has('expires_at')) db.exec('ALTER TABLE entitlements ADD COLUMN expires_at INTEGER');
     const userColumns = new Set(db.prepare('PRAGMA table_info(users)').all().map(column => column.name));
     if (!userColumns.has('membership_status')) {
         db.exec("ALTER TABLE users ADD COLUMN membership_status TEXT NOT NULL DEFAULT 'GUEST'");
@@ -120,12 +131,19 @@ function createStore({ path = ':memory:' } = {}) {
             WHERE email = ?`),
         pastDueEntitlements: db.prepare("SELECT email, past_due_since, retry_count, last_retry_at, billing_key, payment_id, next_billing_date FROM entitlements WHERE status = 'PAST_DUE'"),
         userByEmail: db.prepare('SELECT * FROM users WHERE email = ? ORDER BY last_login_at DESC LIMIT 1'),
-        upsertEntitlement: db.prepare(`INSERT INTO entitlements (email, has_active_subscription, status, source, payment_id, next_billing_date, payment_method, updated_at)
-            VALUES (?, 1, 'PAID', ?, ?, ?, ?, ?)
+        // expires_at: 영구 이용 중인 회원(만료일 없음)이 단건 결제를 한 번 더 해도 30일짜리로 줄어들지 않게,
+        // 그 경우에만 NULL을 그대로 둔다. 관리자 부여(--days 포함)·사전승인은 넘겨준 값을 그대로 쓴다.
+        upsertEntitlement: db.prepare(`INSERT INTO entitlements (email, has_active_subscription, status, source, payment_id, next_billing_date, payment_method, updated_at, paid_at, expires_at)
+            VALUES (?, 1, 'PAID', ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(email) DO UPDATE SET has_active_subscription = 1, status = 'PAID', source = excluded.source, payment_id = excluded.payment_id,
                 next_billing_date = COALESCE(excluded.next_billing_date, entitlements.next_billing_date),
-                payment_method = COALESCE(excluded.payment_method, entitlements.payment_method), updated_at = excluded.updated_at`),
-        entitlementByEmail: db.prepare('SELECT email, has_active_subscription, status, source, payment_id, next_billing_date, payment_method, billing_key, card_label, past_due_since, retry_count, last_retry_at, updated_at FROM entitlements WHERE email = ?'),
+                payment_method = COALESCE(excluded.payment_method, entitlements.payment_method), updated_at = excluded.updated_at,
+                paid_at = COALESCE(excluded.paid_at, entitlements.paid_at),
+                expires_at = CASE WHEN excluded.source = 'payment' AND entitlements.has_active_subscription = 1 AND entitlements.expires_at IS NULL
+                    THEN NULL ELSE excluded.expires_at END`),
+        revokeSubscription: db.prepare(`UPDATE entitlements SET has_active_subscription = 0, status = 'REVOKED', updated_at = ?
+            WHERE email = ?`),
+        entitlementByEmail: db.prepare('SELECT email, has_active_subscription, status, source, payment_id, next_billing_date, payment_method, billing_key, card_label, past_due_since, retry_count, last_retry_at, updated_at, paid_at, expires_at FROM entitlements WHERE email = ?'),
         studyProgressByUser: db.prepare('SELECT key, value, updated_at FROM study_data WHERE user_key = ? ORDER BY updated_at DESC'),
         markUsersPaid: db.prepare("UPDATE users SET membership_status = 'PAID' WHERE lower(trim(email)) = ?"),
         pendingByEmail: db.prepare('SELECT email, source, created_at, applied_at FROM pending_memberships WHERE email = ? AND applied_at IS NULL'),
@@ -175,19 +193,23 @@ function createStore({ path = ':memory:' } = {}) {
             if (!normalized || !paymentMethod) return false;
             return statements.updatePaymentMethod.run(paymentMethod, at, normalized).changes > 0;
         },
-        grantActiveSubscription: ({ email, source = 'payment', paymentId = null, nextBillingDate = null, paymentMethod = null, at = Date.now() }) => {
+        // 단건 결제(source 'payment')는 결제 시각부터 30일 이용권이다. 그 밖의 부여는 expiresAt을
+        // 따로 주지 않으면 만료일 없이(NULL) 영구로 기록된다 — 관리자 부여·사전승인·정기결제가 여기에 해당한다.
+        grantActiveSubscription: ({ email, source = 'payment', paymentId = null, nextBillingDate = null, paymentMethod = null, at = Date.now(), expiresAt }) => {
             const normalized = String(email || '').trim().toLowerCase();
             if (!normalized) return false;
+            const paidAt = PAID_SOURCES.has(source) ? at : null;
+            const expires = expiresAt !== undefined ? expiresAt : (source === 'payment' ? at + SINGLE_PASS_MS : null);
             db.exec('BEGIN');
             try {
-                statements.upsertEntitlement.run(normalized, source, paymentId, nextBillingDate, paymentMethod, at);
+                statements.upsertEntitlement.run(normalized, source, paymentId, nextBillingDate, paymentMethod, at, paidAt, expires);
                 statements.markUsersPaid.run(normalized);
                 // 영수증 이메일과 로그인 세션 이메일이 달랐던 결제(카카오 이메일 미동의 등)는
                 // 주문 시점에 남겨둔 연결 정보를 따라가 로그인 세션 쪽 계정도 함께 PAID로 전환한다.
                 // 정기결제 갱신(webhook)에도 동일하게 적용되도록 매 결제마다 이 조회를 반복한다.
                 const link = statements.emailLinkByReceipt.get(normalized);
                 if (link?.session_email && link.session_email !== normalized) {
-                    statements.upsertEntitlement.run(link.session_email, source, paymentId, nextBillingDate, paymentMethod, at);
+                    statements.upsertEntitlement.run(link.session_email, source, paymentId, nextBillingDate, paymentMethod, at, paidAt, expires);
                     statements.markUsersPaid.run(link.session_email);
                 }
                 db.exec('COMMIT');
@@ -215,7 +237,7 @@ function createStore({ path = ':memory:' } = {}) {
             if (!normalized || !statements.pendingByEmail.get(normalized)) return false;
             db.exec('BEGIN');
             try {
-                statements.upsertEntitlement.run(normalized, 'pending-preapproval', null, null, null, at);
+                statements.upsertEntitlement.run(normalized, 'pending-preapproval', null, null, null, at, null, null);
                 statements.markUsersPaid.run(normalized);
                 statements.markPendingApplied.run(at, normalized);
                 db.exec('COMMIT');
@@ -231,13 +253,15 @@ function createStore({ path = ':memory:' } = {}) {
             const normalized = String(email || '').trim().toLowerCase();
             if (!normalized) return false;
             const entitlement = statements.entitlementByEmail.get(normalized);
-            return Number(entitlement?.has_active_subscription || 0) === 1 && (!entitlement.status || entitlement.status === 'PAID' || entitlement.status === 'PAST_DUE');
+            return Number(entitlement?.has_active_subscription || 0) === 1 && (!entitlement.status || entitlement.status === 'PAID' || entitlement.status === 'PAST_DUE')
+                && notExpired(entitlement);
         },
         getMembershipStatus: email => {
             const normalized = String(email || '').trim().toLowerCase();
             if (!normalized) return 'GUEST';
             const entitlement = statements.entitlementByEmail.get(normalized);
-            return Number(entitlement?.has_active_subscription || 0) === 1 && (!entitlement.status || entitlement.status === 'PAID' || entitlement.status === 'PAST_DUE') ? 'PAID' : 'GUEST';
+            return Number(entitlement?.has_active_subscription || 0) === 1 && (!entitlement.status || entitlement.status === 'PAID' || entitlement.status === 'PAST_DUE')
+                && notExpired(entitlement) ? 'PAID' : 'GUEST';
         },
         getEntitlement: email => {
             const normalized = String(email || '').trim().toLowerCase();
@@ -272,6 +296,13 @@ function createStore({ path = ':memory:' } = {}) {
             if (!normalized) return false;
             statements.suspendSubscription.run(at, normalized);
             return true;
+        },
+        // 관리자가 이용 권한을 즉시 회수할 때(scripts/revoke-subscription.js). SUSPENDED와 달리 카드를
+        // 바꿔도 자동 재청구되지 않는다. 다시 열려면 관리자 부여나 새 결제가 필요하다.
+        revokeSubscription: (email, at = Date.now()) => {
+            const normalized = String(email || '').trim().toLowerCase();
+            if (!normalized) return false;
+            return statements.revokeSubscription.run(at, normalized).changes > 0;
         },
         // 재결제 스케줄러가 주기적으로 스캔할 대상 목록.
         listPastDueEntitlements: () => statements.pastDueEntitlements.all(),

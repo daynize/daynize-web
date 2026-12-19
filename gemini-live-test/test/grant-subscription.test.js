@@ -35,7 +35,10 @@ test('grant-subscription CLI creates and updates a PAID entitlement by normalize
             past_due_since: null,
             retry_count: 0,
             last_retry_at: null,
-            updated_at: store.getEntitlement('learner@example.com').updated_at
+            updated_at: store.getEntitlement('learner@example.com').updated_at,
+            // 관리자 부여는 결제가 아니고(paid_at 없음) 기간 제한도 없다(expires_at NULL = 영구).
+            paid_at: null,
+            expires_at: null
         });
         store.close();
 

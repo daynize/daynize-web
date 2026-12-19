@@ -404,11 +404,11 @@ function createPaymentApi(options = {}) {
                     ? [cardInfo.publisher || cardInfo.issuer || cardInfo.name, cardInfo.number].filter(Boolean).join(' ') || null
                     : null;
                 await onBillingMethodUpdated({ email: order.email, paymentMethod: 'CARD', billingKey, cardLabel, at: now() });
-                // 결제 실패 유예(PAST_DUE) 중이던 회원이 카드를 바꾼 경우, 바꾸자마자 미납분을 즉시
-                // 재청구해서 정상(PAID) 상태로 바로 복구한다 — 다음 정기 결제일까지 기다리게 하지 않는다.
+                // 결제 실패 유예(PAST_DUE) 중이거나 유예가 끝나 정지(SUSPENDED)된 회원이 카드를 바꾼 경우,
+                // 바꾸자마자 미납분을 즉시 재청구해서 정상(PAID) 상태로 바로 복구한다 — 다음 정기 결제일까지 기다리게 하지 않는다.
                 let recovered = false;
                 const recoveryEntitlement = getEntitlement?.(order.email);
-                if (recoveryEntitlement?.status === 'PAST_DUE') {
+                if (['PAST_DUE', 'SUSPENDED'].includes(recoveryEntitlement?.status)) {
                     try {
                         const retryPaymentId = `retry_${orderId}_${now()}`;
                         const charge = await chargeBillingKey({ paymentId: retryPaymentId, billingKey, email: order.email, buyerName: order.name });

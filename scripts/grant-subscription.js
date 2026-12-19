@@ -14,13 +14,15 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DEFAULT_DB_PATH = path.join(__dirname, '..', 'gemini-live-test', '.data', 'daynize.sqlite');
 
 function usage() {
-    console.error('Usage: node scripts/grant-subscription.js user1@email.com user2@email.com ... [--db /path/to/daynize.sqlite]');
+    console.error('Usage: node scripts/grant-subscription.js user1@email.com user2@email.com ... [--days 30] [--db /path/to/daynize.sqlite]');
+    console.error('--days N: 지금부터 N일 동안만 이용(기간제). 생략하면 기존처럼 영구 부여.');
     console.error('DB path: --db > DAYNIZE_DB_PATH > DATA_DIR/daynize.sqlite > gemini-live-test/.data/daynize.sqlite');
 }
 
 function parseArgs(args) {
     const emails = [];
     let dbPath = null;
+    let days = null;
     for (let index = 0; index < args.length; index += 1) {
         const arg = args[index];
         if (arg === '--db') {
@@ -29,11 +31,15 @@ function parseArgs(args) {
         } else if (arg.startsWith('--db=')) {
             dbPath = arg.slice('--db='.length);
             if (!dbPath) throw new Error('--db requires a database path.');
+        } else if (arg === '--days' || arg.startsWith('--days=')) {
+            const value = arg === '--days' ? args[++index] : arg.slice('--days='.length);
+            if (!/^[1-9]\d*$/.test(String(value || ''))) throw new Error('--days requires a positive whole number of days.');
+            days = Number(value);
         } else {
             emails.push(arg);
         }
     }
-    return { emails, dbPath };
+    return { emails, dbPath, days };
 }
 
 function resolveDbPath(explicitPath) {
@@ -43,7 +49,7 @@ function resolveDbPath(explicitPath) {
 }
 
 function main() {
-    const { emails: inputEmails, dbPath: explicitDbPath } = parseArgs(process.argv.slice(2));
+    const { emails: inputEmails, dbPath: explicitDbPath, days } = parseArgs(process.argv.slice(2));
     if (!inputEmails.length) {
         usage();
         throw new Error('At least one email address is required.');
@@ -63,12 +69,15 @@ function main() {
             }
 
             try {
-                store.grantActiveSubscription({ email, source: 'manual-cli', at: Date.now() });
+                const at = Date.now();
+                // --days가 없으면 expires_at = NULL(영구) — 기존 동작 그대로.
+                store.grantActiveSubscription({ email, source: 'manual-cli', at, expiresAt: days ? at + days * 24 * 60 * 60 * 1000 : null });
                 const entitlement = store.getEntitlement(email);
                 const success = store.hasActiveSubscription(email) && entitlement?.status === 'PAID';
                 results.push({ email, success, reason: success ? null : 'entitlement verification failed' });
                 if (success) {
-                    console.log(`[SUCCESS] ${email}: hasActiveSubscription=1, status=${entitlement.status}`);
+                    const until = entitlement.expires_at ? new Date(Number(entitlement.expires_at)).toISOString() : 'never (permanent)';
+                    console.log(`[SUCCESS] ${email}: hasActiveSubscription=1, status=${entitlement.status}, expires=${until}`);
                 } else {
                     console.error(`[FAIL] ${email}: entitlement verification failed`);
                 }
