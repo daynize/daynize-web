@@ -7,6 +7,7 @@ RUN npm ci --omit=dev
 
 COPY gemini-live-test/ ./
 COPY scripts/grant-subscription.js ./scripts/grant-subscription.js
+COPY scripts/revoke-subscription.js ./scripts/revoke-subscription.js
 COPY ["DAYNIZE LOGO ONLY.png", "/DAYNIZE LOGO ONLY.png"]
 COPY timeline.json ./timeline.json
 COPY public/ ./public/
