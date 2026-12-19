@@ -9,6 +9,8 @@
 //    재생한다. 버킷 공개 접근을 끄기 전까지는 지금과 똑같이 재생되고, 끈 뒤에는 이 경로가 쓰이지 않는다.
 //  - 401(비로그인)·402(미결제·만료)는 공개 URL로 넘기지 않고 로그인/결제 안내로 보낸다.
 //  - 재생 중 서명 URL이 만료돼 오류가 나면 1회 재발급해서 보던 위치부터 이어서 재생한다.
+//  - 재발급한 서명 URL로도 재생이 안 되면(예: R2 자격증명 값이 잘못 등록됨) 기존 공개 URL로 넘어간다.
+//    버킷 공개 접근이 켜져 있는 동안은 설정 실수가 있어도 재생이 끊기지 않는다.
 
 export const R2_PUBLIC_ORIGIN = 'https://pub-0e9dc9c0460d43219870328d8caf683d.r2.dev';
 
@@ -57,15 +59,22 @@ export async function fetchSignedMediaUrl(key, apiBase) {
  *   apiBase        백엔드 주소
  *   fallbackUrl    서명 API를 쓸 수 없을 때(503·네트워크 오류) 재생할 기존 공개 URL
  *   onAccessDenied (status) => void   401/402일 때 로그인·결제 안내
- *   onFatalError   () => void         재발급까지 실패했을 때
+ *   onFatalError   () => void         재발급·공개 URL까지 모두 실패했을 때
  *   playOnLoad     true면 주소를 붙인 직후 재생(autoplay 속성이 없는 영상용)
  */
 export function attachSignedVideo(video, { key, apiBase, fallbackUrl, onAccessDenied, onFatalError, playOnLoad = false }) {
     let retried = false;
     let usingFallback = false;
     let disposed = false;
+    let lastTime = 0; // 마지막으로 정상 재생된 위치(실패한 주소로 바뀌면 currentTime이 0이 되므로 따로 기억)
     const fail = () => { if (!disposed) onFatalError?.(); };
 
+    const resumeAfter = (resumeAt, resume) => {
+        if (resumeAt > 0) {
+            video.addEventListener('loadedmetadata', () => { try { video.currentTime = resumeAt; } catch { /* ignore */ } }, { once: true });
+        }
+        if (resume) video.play().catch(() => {});
+    };
     const load = async ({ resumeAt = 0, resume = false } = {}) => {
         try {
             const { url } = await fetchSignedMediaUrl(key, apiBase);
@@ -83,33 +92,43 @@ export function attachSignedVideo(video, { key, apiBase, fallbackUrl, onAccessDe
             usingFallback = true;
             video.src = fallbackUrl;
         }
-        if (resumeAt > 0) {
-            video.addEventListener('loadedmetadata', () => { try { video.currentTime = resumeAt; } catch { /* ignore */ } }, { once: true });
-        }
-        if (resume) video.play().catch(() => {});
+        resumeAfter(resumeAt, resume);
     };
 
     const onError = () => {
         if (disposed || !video.getAttribute('src')) return;
+        // 실패한 주소로 바뀐 직후엔 currentTime이 0이 되므로, 그때만 마지막 위치(탐색 위치 포함)를 쓴다.
+        const resumeAt = video.currentTime > 0 ? video.currentTime : lastTime;
+        const resume = !video.paused || video.autoplay || playOnLoad;
         // 만료 등으로 서명 URL이 거절되면 1회만 다시 발급해서 같은 위치부터 이어 본다.
         if (!retried && !usingFallback) {
             retried = true;
-            const resumeAt = video.currentTime || 0;
-            const resume = !video.paused || video.autoplay;
             void load({ resumeAt, resume });
+            return;
+        }
+        // 다시 발급한 서명 URL도 재생되지 않으면 기존 공개 URL로 넘어간다(공개 접근을 끈 뒤에는 여기서도 실패 → 안내).
+        if (!usingFallback && fallbackUrl) {
+            usingFallback = true;
+            video.src = fallbackUrl;
+            resumeAfter(resumeAt, resume);
             return;
         }
         fail();
     };
+    const onTimeUpdate = () => { if (video.currentTime > 0) lastTime = video.currentTime; };
     // 재발급 후 정상 재생되면 다음 만료(1시간 뒤)에도 다시 1회 재발급할 수 있게 초기화한다.
     const onPlaying = () => { if (retried) setTimeout(() => { retried = false; }, 5000); };
     video.addEventListener('error', onError);
     video.addEventListener('playing', onPlaying);
+    video.addEventListener('timeupdate', onTimeUpdate);
+    video.addEventListener('seeking', onTimeUpdate);
     void load({ resume: playOnLoad });
     return () => {
         disposed = true;
         video.removeEventListener('error', onError);
         video.removeEventListener('playing', onPlaying);
+        video.removeEventListener('timeupdate', onTimeUpdate);
+        video.removeEventListener('seeking', onTimeUpdate);
     };
 }
 
